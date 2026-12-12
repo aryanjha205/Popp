@@ -225,7 +225,7 @@ function mountPosterCarousel(containerId, isClientLoggedIn = false) {
         document.getElementById("catalogGrid").scrollIntoView({ behavior: "smooth" });
       } else {
         document.getElementById("loginEmail").focus();
-        showToast("Sign in or tap 'Client App' demo below to book this theme!");
+        showToast("Sign in or create an account to customize and book this theme!");
       }
     });
   });
@@ -289,27 +289,6 @@ document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
     const showing = input.type === "text";
     input.type = showing ? "password" : "text";
     btn.textContent = showing ? "Show" : "Hide";
-  });
-});
-
-document.querySelectorAll("[data-demo-role]").forEach((btn) => {
-  btn.addEventListener("click", async () => {
-    setAuthError("");
-    try {
-      const data = await api("/api/auth/demo-login", {
-        method: "POST",
-        body: JSON.stringify({
-          role: btn.dataset.demoRole,
-          email: btn.dataset.demoEmail || undefined,
-        }),
-      });
-      setToken(data.token);
-      onAuthenticated(data.user);
-      showToast(`Signed in as ${data.user.name} (${data.user.role})`);
-    } catch (err) {
-      setAuthError(err.message);
-      showToast(err.message);
-    }
   });
 });
 

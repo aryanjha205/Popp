@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import logging
 import os
@@ -9,7 +10,7 @@ import re
 import sqlite3
 import ssl
 from contextlib import contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any, Iterator
 from urllib.parse import unquote, urlparse
 
@@ -305,86 +306,31 @@ class DatabaseManager:
             db.execute("ALTER TABLE notification_logs ADD COLUMN delivery_status TEXT NOT NULL DEFAULT 'logged'")
 
     def _seed_if_empty(self, db: DBConnection) -> None:
-        user_count = db.fetch_one("SELECT COUNT(*) AS cnt FROM users")
-        if user_count and int(user_count["cnt"]) > 0:
+        """Seed catalog packages/addons on first run and optionally bootstrap admin from env vars."""
+        admin_email = os.getenv("ADMIN_EMAIL", "").strip().lower()
+        admin_password = os.getenv("ADMIN_PASSWORD", "").strip()
+        admin_name = os.getenv("ADMIN_NAME", "Popp Admin").strip() or "Popp Admin"
+        admin_phone = os.getenv("ADMIN_PHONE", "+910000000000").strip()
+        if admin_email and admin_password:
+            existing_admin = db.fetch_one("SELECT id FROM users WHERE LOWER(email) = :email", {"email": admin_email})
+            if not existing_admin:
+                db.insert_returning_id(
+                    """
+                    INSERT INTO users (name, email, phone, password_hash, role, city, is_verified, avg_rating, completed_jobs_count, created_at)
+                    VALUES (:name, :email, :phone, :password_hash, 'admin', 'Mumbai', 1, 5.0, 0, :created_at)
+                    """,
+                    {
+                        "name": admin_name,
+                        "email": admin_email,
+                        "phone": admin_phone,
+                        "password_hash": generate_password_hash(admin_password),
+                        "created_at": utc_now_iso(),
+                    },
+                )
+
+        pkg_count = db.fetch_one("SELECT COUNT(*) AS cnt FROM packages")
+        if pkg_count and int(pkg_count["cnt"]) > 0:
             return
-
-        now = utc_now_iso()
-        demo_pw_hash = generate_password_hash("popp1234")
-
-        users_seed = [
-            {
-                "name": "Aarav Mehta",
-                "email": "admin@popp.in",
-                "phone": "+919820010001",
-                "password_hash": demo_pw_hash,
-                "role": "admin",
-                "city": "Mumbai",
-                "is_verified": 1,
-                "avg_rating": 5.0,
-                "completed_jobs_count": 0,
-                "created_at": now,
-            },
-            {
-                "name": "Rhea Kapoor",
-                "email": "decorator@popp.in",
-                "phone": "+919820020001",
-                "password_hash": demo_pw_hash,
-                "role": "decorator",
-                "city": "Mumbai",
-                "is_verified": 1,
-                "avg_rating": 4.9,
-                "completed_jobs_count": 48,
-                "created_at": now,
-            },
-            {
-                "name": "Kabir Sharma",
-                "email": "kabir@popp.in",
-                "phone": "+919820020002",
-                "password_hash": demo_pw_hash,
-                "role": "decorator",
-                "city": "Mumbai",
-                "is_verified": 1,
-                "avg_rating": 4.6,
-                "completed_jobs_count": 31,
-                "created_at": now,
-            },
-            {
-                "name": "Naina Verma",
-                "email": "naina@popp.in",
-                "phone": "+919820020003",
-                "password_hash": demo_pw_hash,
-                "role": "decorator",
-                "city": "Mumbai",
-                "is_verified": 1,
-                "avg_rating": 4.2,
-                "completed_jobs_count": 19,
-                "created_at": now,
-            },
-            {
-                "name": "Ananya Iyer",
-                "email": "client@popp.in",
-                "phone": "+919820030001",
-                "password_hash": demo_pw_hash,
-                "role": "client",
-                "city": "Mumbai",
-                "is_verified": 1,
-                "avg_rating": 5.0,
-                "completed_jobs_count": 0,
-                "created_at": now,
-            },
-        ]
-
-        user_ids: dict[str, int] = {}
-        for u in users_seed:
-            uid = db.insert_returning_id(
-                """
-                INSERT INTO users (name, email, phone, password_hash, role, city, is_verified, avg_rating, completed_jobs_count, created_at)
-                VALUES (:name, :email, :phone, :password_hash, :role, :city, :is_verified, :avg_rating, :completed_jobs_count, :created_at)
-                """,
-                u,
-            )
-            user_ids[u["email"]] = uid
 
         packages_seed = [
             {
@@ -517,128 +463,58 @@ class DatabaseManager:
             },
         ]
 
-        addon_ids: list[int] = []
         for a in addons_seed:
-            aid = db.insert_returning_id(
+            db.insert_returning_id(
                 """
                 INSERT INTO addons (name, price_inr, description, is_available)
                 VALUES (:name, :price_inr, :description, :is_available)
                 """,
                 a,
             )
-            addon_ids.append(aid)
 
-        today = datetime.now(timezone.utc).date()
-        tomorrow = (today + timedelta(days=1)).strftime("%Y-%m-%d")
-        in_two_days = (today + timedelta(days=2)).strftime("%Y-%m-%d")
-        yesterday = (today - timedelta(days=1)).strftime("%Y-%m-%d")
 
-        client_id = user_ids["client@popp.in"]
-        rhea_id = user_ids["decorator@popp.in"]
-
-        # 1. Pending booking (unassigned, hidden from all decorators)
-        b1_sub = 8999 + 699 + 899
-        b1_tax = round(b1_sub * 0.18, 2)
-        b1_tot = round(b1_sub + b1_tax, 2)
-        db.insert_returning_id(
-            """
-            INSERT INTO bookings (
-                client_id, decorator_id, is_dispatched, package_id, addon_ids,
-                event_date, time_slot, address, city, contact_phone, contact_email,
-                subtotal_inr, tax_inr, total_price_inr, decorator_payout_inr,
-                status, payout_status, created_at
-            ) VALUES (
-                :client_id, NULL, 0, :package_id, :addon_ids,
-                :event_date, :time_slot, :address, :city, :contact_phone, :contact_email,
-                :subtotal_inr, :tax_inr, :total_price_inr, 0,
-                'Pending', 'Not Ready', :created_at
+def create_admin_user(name: str, email: str, password: str, phone: str = "+910000000000", city: str = "Mumbai") -> int:
+    """Create or promote an admin user account from the CLI."""
+    manager = DatabaseManager()
+    manager.init_db()
+    clean_email = email.strip().lower()
+    with manager.session() as db:
+        existing = db.fetch_one("SELECT id FROM users WHERE LOWER(email) = :email", {"email": clean_email})
+        if existing:
+            db.execute(
+                "UPDATE users SET name = :name, password_hash = :pw, role = 'admin', is_verified = 1 WHERE id = :id",
+                {"name": name.strip(), "pw": generate_password_hash(password), "id": existing["id"]},
             )
+            return int(existing["id"])
+        return db.insert_returning_id(
+            """
+            INSERT INTO users (name, email, phone, password_hash, role, city, is_verified, avg_rating, completed_jobs_count, created_at)
+            VALUES (:name, :email, :phone, :password_hash, 'admin', :city, 1, 5.0, 0, :created_at)
             """,
             {
-                "client_id": client_id,
-                "package_id": pkg_ids[2],  # Candlelight Canopy Anniversary
-                "addon_ids": json.dumps([addon_ids[0], addon_ids[1]]),
-                "event_date": in_two_days,
-                "time_slot": "05:00 PM - 07:00 PM",
-                "address": "1402 Sea Breeze Tower, Carter Road, Bandra West",
-                "city": "Mumbai",
-                "contact_phone": "+919820030001",
-                "contact_email": "client@popp.in",
-                "subtotal_inr": b1_sub,
-                "tax_inr": b1_tax,
-                "total_price_inr": b1_tot,
-                "created_at": now,
+                "name": name.strip(),
+                "email": clean_email,
+                "phone": phone.strip(),
+                "password_hash": generate_password_hash(password),
+                "city": city.strip(),
+                "created_at": utc_now_iso(),
             },
         )
 
-        # 2. Assigned booking (dispatched ONLY to 4.9★ Rhea Kapoor)
-        b2_sub = 5499 + 699
-        b2_tax = round(b2_sub * 0.18, 2)
-        b2_tot = round(b2_sub + b2_tax, 2)
-        db.insert_returning_id(
-            """
-            INSERT INTO bookings (
-                client_id, decorator_id, is_dispatched, package_id, addon_ids,
-                event_date, time_slot, address, city, contact_phone, contact_email,
-                subtotal_inr, tax_inr, total_price_inr, decorator_payout_inr,
-                status, payout_status, created_at
-            ) VALUES (
-                :client_id, :decorator_id, 1, :package_id, :addon_ids,
-                :event_date, :time_slot, :address, :city, :contact_phone, :contact_email,
-                :subtotal_inr, :tax_inr, :total_price_inr, 3400,
-                'Assigned', 'Not Ready', :created_at
-            )
-            """,
-            {
-                "client_id": client_id,
-                "decorator_id": rhea_id,
-                "package_id": pkg_ids[1],  # Velvet Rose Birthday Lounge
-                "addon_ids": json.dumps([addon_ids[0]]),
-                "event_date": tomorrow,
-                "time_slot": "03:00 PM - 05:00 PM",
-                "address": "704 Emerald Crest, Powai Lakeview",
-                "city": "Mumbai",
-                "contact_phone": "+919820030001",
-                "contact_email": "client@popp.in",
-                "subtotal_inr": b2_sub,
-                "tax_inr": b2_tax,
-                "total_price_inr": b2_tot,
-                "created_at": now,
-            },
-        )
 
-        # 3. Completed booking with Unpaid payout (ready for Admin to pay)
-        b3_sub = 6499 + 599
-        b3_tax = round(b3_sub * 0.18, 2)
-        b3_tot = round(b3_sub + b3_tax, 2)
-        db.insert_returning_id(
-            """
-            INSERT INTO bookings (
-                client_id, decorator_id, is_dispatched, package_id, addon_ids,
-                event_date, time_slot, address, city, contact_phone, contact_email,
-                subtotal_inr, tax_inr, total_price_inr, decorator_payout_inr,
-                status, payout_status, created_at
-            ) VALUES (
-                :client_id, :decorator_id, 1, :package_id, :addon_ids,
-                :event_date, :time_slot, :address, :city, :contact_phone, :contact_email,
-                :subtotal_inr, :tax_inr, :total_price_inr, 3900,
-                'Completed', 'Unpaid', :created_at
-            )
-            """,
-            {
-                "client_id": client_id,
-                "decorator_id": rhea_id,
-                "package_id": pkg_ids[4],  # Cloud Nine Pastel Shower
-                "addon_ids": json.dumps([addon_ids[2]]),
-                "event_date": yesterday,
-                "time_slot": "11:00 AM - 01:00 PM",
-                "address": "301 Lotus Enclave, Juhu Tara Road",
-                "city": "Mumbai",
-                "contact_phone": "+919820030001",
-                "contact_email": "client@popp.in",
-                "subtotal_inr": b3_sub,
-                "tax_inr": b3_tax,
-                "total_price_inr": b3_tot,
-                "created_at": now,
-            },
-        )
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Popp database utilities")
+    sub = parser.add_subparsers(dest="cmd")
+    adm = sub.add_parser("create-admin", help="Create an Admin account")
+    adm.add_argument("--name", required=True)
+    adm.add_argument("--email", required=True)
+    adm.add_argument("--password", required=True)
+    adm.add_argument("--phone", default="+910000000000")
+    adm.add_argument("--city", default="Mumbai")
+    args = parser.parse_args()
+    if args.cmd == "create-admin":
+        from dotenv import load_dotenv
+
+        load_dotenv()
+        uid = create_admin_user(args.name, args.email, args.password, args.phone, args.city)
+        print(f"Admin ready (user id={uid}, email={args.email.strip().lower()})")

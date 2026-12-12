@@ -1,4 +1,4 @@
-const CACHE_NAME = "popp-pwa-v3";
+const CACHE_NAME = "popp-pwa-v5";
 const CORE_ASSETS = [
   "/",
   "/manifest.json",
@@ -9,8 +9,7 @@ const CORE_ASSETS = [
   "/static/icons/icon-192.png",
   "/static/icons/icon-512.png",
   "/static/icons/apple-touch-icon.png",
-  "/static/icons/favicon-32.png",
-  "/static/icons/icon.svg"
+  "/static/icons/favicon-32.png"
 ];
 
 self.addEventListener("install", (event) => {

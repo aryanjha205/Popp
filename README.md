@@ -72,19 +72,19 @@ Open `http://localhost:5000` in your browser (or install as a PWA on Desktop, An
    - `APP_BASE_URL=https://your-vercel-domain.vercel.app`
 3. Deploy via `vercel --prod` or connect your Git repository in the Vercel dashboard.
 
-## 4. Seeded Demo Accounts (Password: `popp1234`)
+## 4. Creating Accounts & Admin Setup
 
-- **Client**: `client@popp.in` (Ananya Iyer)
-- **Top-Rated Decorator (4.9★)**: `decorator@popp.in` (Rhea Kapoor)
-- **Decorator (4.6★)**: `kabir@popp.in` (Kabir Sharma)
-- **Decorator (4.2★)**: `naina@popp.in` (Naina Verma)
-- **Admin**: `admin@popp.in` (Aarav Mehta)
+- **Clients & Event Decorators**: Register directly in the PWA (**Sign Up** tab). New decorator accounts start unverified until approved by an Admin in **Catalog & Team**.
+- **Admin Account**: Create an Admin account securely via CLI or environment variables (`ADMIN_EMAIL`, `ADMIN_PASSWORD`):
+  ```bash
+  python database.py create-admin --name "Admin Name" --email "admin@yourdomain.com" --password "YourStrongPassword"
+  ```
 
-## 5. End-to-End Test Flow
+## 5. End-to-End Flow
 
-1. **Client (`client@popp.in`)**: Browse catalog -> Filter by category/tier/search -> Tap **Customize & Book** -> Add add-ons, date, slot, address -> Confirm booking. Notice the booking starts as `Pending` and triggers the **Booking Confirmation & Thank-You Email**.
-2. **Strict Decorator Isolation Check**: Sign in as **Kabir (`kabir@popp.in`)** or **Rhea (`decorator@popp.in`)** -> Verify the new `Pending` booking is completely invisible in `/api/decorator/tasks` and the Decorator UI.
-3. **Admin Top-Rated Dispatch (`admin@popp.in`)**: Open **Dispatch** -> Select the `Pending` booking -> Choose the `★ Top Rated` decorator from the rating-ranked dropdown -> Enter `decorator_payout_inr` -> Click **Assign & Dispatch Task**. Both Client & Decorator receive automated emails + 1-tap WhatsApp buttons appear.
-4. **Decorator Execution (`decorator@popp.in`)**: Refresh **My Tasks** -> Step through `Mark En Route` -> `Start Setup (In Progress)` -> `Complete Setup`. Each transition sends a **Live Status Update Email** to the client and provides a 1-tap **Send Update on WhatsApp** button.
-5. **Client Invoice & Rating (`client@popp.in`)**: Open **My Bookings** -> View/Download HTML Invoice -> Submit 1–5 star rating & review (recalculates decorator's `avg_rating`).
-6. **Admin Payout & Email Logs (`admin@popp.in`)**: Open **Payouts** -> Enter UPI/Bank Reference ID -> Click **Pay Decorator** (triggers **Payout Receipt Email** + WhatsApp confirmation). Open **Email Logs** to inspect every rendered HTML email.
+1. **Client**: Browse catalog -> Filter by category/tier/search -> Tap **Customize & Book** -> Add add-ons, date, slot, address -> Confirm booking (triggers **Booking Confirmation & Thank-You Email**).
+2. **Strict Decorator Isolation**: Unassigned `Pending` bookings remain hidden in `/api/decorator/tasks` until explicitly dispatched by an Admin.
+3. **Admin Top-Rated Dispatch**: Open **Dispatch** -> Select a `Pending` booking -> Choose a verified decorator from the rating-ranked dropdown -> Enter `decorator_payout_inr` -> Click **Assign & Dispatch Task** (triggers Client & Decorator emails + WhatsApp links).
+4. **Decorator Execution**: Step through `Mark En Route` -> `Start Setup (In Progress)` -> `Complete Setup` (each step sends a **Live Status Update Email** + provides a 1-tap WhatsApp button).
+5. **Client Invoice & Rating**: Open **My Bookings** -> View/Download HTML Invoice -> Submit 1–5 star rating & review (recalculates decorator's `avg_rating`).
+6. **Admin Payout & Email Logs**: Open **Payouts** -> Enter UPI/Bank Reference ID -> Click **Pay Decorator** (triggers **Payout Receipt Email**). Open **Email Logs** to inspect every rendered HTML email.

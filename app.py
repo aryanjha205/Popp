@@ -315,31 +315,6 @@ def auth_login() -> Any:
         return jsonify({"user": sanitize_user(user), "token": _issue_token(user)})
 
 
-@app.post("/api/auth/demo-login")
-def auth_demo_login() -> Any:
-    data = request.get_json(silent=True) or {}
-    role = (data.get("role") or "").strip().lower()
-    requested_email = (data.get("email") or "").strip().lower()
-
-    demo_map = {
-        "client": "client@popp.in",
-        "decorator": "decorator@popp.in",
-        "admin": "admin@popp.in",
-    }
-    target_email = requested_email or demo_map.get(role)
-    if not target_email:
-        return jsonify({"error": "Specify role ('client', 'decorator', or 'admin')."}), 400
-
-    with db_manager.session() as db:
-        user = db.fetch_one("SELECT * FROM users WHERE LOWER(email) = :email", {"email": target_email})
-        if not user:
-            return jsonify({"error": "Demo account not found."}), 404
-
-        session["user_id"] = int(user["id"])
-        session["role"] = user["role"]
-        return jsonify({"user": sanitize_user(user), "token": _issue_token(user)})
-
-
 @app.post("/api/auth/register")
 def auth_register() -> Any:
     data = request.get_json(silent=True) or {}
