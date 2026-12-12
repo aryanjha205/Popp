@@ -2,13 +2,13 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/index.py": {
-      "includeFiles": "{templates,static}/**"
+      "includeFiles": "{templates,public}/**"
     }
   },
   "rewrites": [
     {
-      "source": "/((?!api/index).*)",
-      "destination": "/api/index?__vpath=/$1"
+      "source": "/api/((?!index).*)",
+      "destination": "/api/index?__vpath=/api/$1"
     }
   ],
   "headers": [

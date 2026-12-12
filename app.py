@@ -7,6 +7,7 @@ import logging
 import os
 from functools import wraps
 from typing import Any, Callable
+from urllib.parse import parse_qsl, urlencode, urlparse
 
 from dotenv import load_dotenv
 from flask import Flask, Response, g, jsonify, make_response, request, send_from_directory, session
@@ -24,7 +25,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger("popp.app")
 
-STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+PUBLIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "public")
+STATIC_DIR = os.path.join(PUBLIC_DIR, "static")
 
 app = Flask(__name__, static_folder=STATIC_DIR, static_url_path="/static")
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "popp-dev-secret-change-in-production")
@@ -247,21 +249,20 @@ def _fetch_hydrated_booking(db: DBConnection, booking_id: int, *, mask_decorator
 
 @app.get("/")
 @app.get("/index.html")
-@app.get("/api/index")
 def serve_index() -> Any:
-    return send_from_directory(STATIC_DIR, "index.html")
+    return send_from_directory(PUBLIC_DIR, "index.html")
 
 
 @app.get("/manifest.json")
 def serve_manifest() -> Response:
-    resp = make_response(send_from_directory(STATIC_DIR, "manifest.json"))
+    resp = make_response(send_from_directory(PUBLIC_DIR, "manifest.json"))
     resp.headers["Content-Type"] = "application/manifest+json"
     return resp
 
 
 @app.get("/service-worker.js")
 def serve_service_worker() -> Response:
-    resp = make_response(send_from_directory(STATIC_DIR, "service-worker.js"))
+    resp = make_response(send_from_directory(PUBLIC_DIR, "service-worker.js"))
     resp.headers["Content-Type"] = "application/javascript"
     resp.headers["Service-Worker-Allowed"] = "/"
     resp.headers["Cache-Control"] = "no-cache"
@@ -270,12 +271,12 @@ def serve_service_worker() -> Response:
 
 @app.get("/offline.html")
 def serve_offline() -> Any:
-    return send_from_directory(STATIC_DIR, "offline.html")
+    return send_from_directory(PUBLIC_DIR, "offline.html")
 
 
 @app.get("/favicon.ico")
 def serve_favicon() -> Any:
-    return send_from_directory(STATIC_DIR, "favicon.ico")
+    return send_from_directory(PUBLIC_DIR, "favicon.ico")
 
 
 @app.get("/api/health")
@@ -1183,6 +1184,48 @@ def admin_list_notifications() -> Any:
         """
     )
     return jsonify({"logs": logs})
+
+
+class VercelPathFixer:
+    """Restores original PATH_INFO when Vercel rewrites routes to /api/index."""
+
+    def __init__(self, wsgi_app: Any) -> None:
+        self.wsgi_app = wsgi_app
+
+    def __call__(self, environ: dict[str, Any], start_response: Any) -> Any:
+        raw_qs = environ.get("QUERY_STRING", "")
+        pairs = parse_qsl(raw_qs, keep_blank_values=True)
+        vpath = None
+        kept_pairs: list[tuple[str, str]] = []
+        for k, v in pairs:
+            if k == "__vpath" and vpath is None:
+                vpath = v
+            else:
+                kept_pairs.append((k, v))
+
+        if vpath:
+            if not vpath.startswith("/"):
+                vpath = f"/{vpath}"
+            environ["PATH_INFO"] = vpath
+            environ["QUERY_STRING"] = urlencode(kept_pairs)
+        elif environ.get("PATH_INFO") in ("", "/api/index"):
+            original_uri = (
+                environ.get("HTTP_X_FORWARDED_URI")
+                or environ.get("HTTP_X_ORIGINAL_URL")
+                or environ.get("REQUEST_URI")
+                or ""
+            )
+            if original_uri:
+                parsed = urlparse(original_uri)
+                if parsed.path and parsed.path != "/api/index":
+                    environ["PATH_INFO"] = parsed.path
+                    if parsed.query and not raw_qs:
+                        environ["QUERY_STRING"] = parsed.query
+
+        return self.wsgi_app(environ, start_response)
+
+
+app.wsgi_app = VercelPathFixer(app.wsgi_app)
 
 
 if __name__ == "__main__":

@@ -19,14 +19,19 @@ Popp is a production-structured Progressive Web App (PWA) for on-demand event an
 │       ├── task_dispatched.html
 │       ├── status_update.html
 │       └── payout_receipt.html
-└── static/
+├── api/
+│   └── index.py               # Vercel serverless entrypoint
+├── vercel.json                # Vercel CDN + API routing config
+└── public/                    # Static PWA shell (served directly by Vercel CDN & Flask locally)
     ├── index.html             # Mobile-first Glassmorphism PWA shell
-    ├── styles.css             # Midnight-navy (#12131A), coral (#FF4D6D), gold (#FFB703) theme
-    ├── app.js                 # Client, Decorator & Admin portals + SW registration
     ├── manifest.json          # Installable PWA manifest
     ├── service-worker.js      # Offline asset caching & fallback routing
     ├── offline.html           # Offline fallback page
-    └── icons/                 # App icons (192x192, 512x512, SVG)
+    ├── favicon.ico
+    └── static/
+        ├── styles.css         # Midnight-navy (#12131A), coral (#FF4D6D), gold (#FFB703) theme
+        ├── app.js             # Client, Decorator & Admin portals + SW registration
+        └── icons/             # App icons (192x192, 512x512, apple-touch-icon, SVG)
 ```
 
 ## 1. Setup & Configuration
