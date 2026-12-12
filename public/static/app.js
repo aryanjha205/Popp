@@ -1,5 +1,8 @@
+const TOKEN_KEY = "popp_auth_token";
+
 const state = {
   user: null,
+  token: localStorage.getItem(TOKEN_KEY) || "",
   activeTab: null,
   catalog: { packages: [], addons: [] },
   categoryFilter: "All",
@@ -18,6 +21,7 @@ const state = {
   adminCatalog: { packages: [], addons: [] },
   adminLogs: [],
   deferredInstallPrompt: null,
+  posterTimers: {},
 };
 
 const CATEGORIES = [
@@ -29,6 +33,41 @@ const CATEGORIES = [
   "Housewarming",
   "Festive",
   "Corporate",
+];
+
+const POSTERS = [
+  {
+    badge: "LUXE PROPOSAL ARCHES",
+    title: "Turn any rooftop into a 'Yes' in 120 mins.",
+    desc: "Floral ring arches, marquee lights & rose-lined walkways styled by Popp ★4.9 pros.",
+    category: "Proposal",
+    cta: "Explore Proposals",
+    image: "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=1200&q=80",
+  },
+  {
+    badge: "BIRTHDAY LOUNGES",
+    title: "Velvet rose arches & midnight confetti.",
+    desc: "Express apartment setups starting at ₹2,499 with instant email & WhatsApp tracking.",
+    category: "Birthday",
+    cta: "Explore Birthdays",
+    image: "https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&w=1200&q=80",
+  },
+  {
+    badge: "CANDLELIGHT ANNIVERSARIES",
+    title: "Sheer canopies, 60+ candles & memories.",
+    desc: "Romantic living room & dining transformations with optional mini photo shoot.",
+    category: "Anniversary",
+    cta: "Explore Anniversaries",
+    image: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80",
+  },
+  {
+    badge: "FESTIVE & POP-UP STYLING",
+    title: "Marigold torans, lanterns & brand garlands.",
+    desc: "Curated decor for Baby Showers, Housewarmings, Festivals, and Shop Pop-Ups.",
+    category: "Corporate",
+    cta: "Explore Pop-Ups",
+    image: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80",
+  },
 ];
 
 function escapeHtml(value) {
@@ -55,18 +94,143 @@ function showToast(msg, durationMs = 3800) {
   showToast._timer = setTimeout(() => toast.classList.add("hidden"), durationMs);
 }
 
+function launchConfetti() {
+  const wrap = document.createElement("div");
+  wrap.className = "confetti-burst";
+  const colors = ["#FF4D6D", "#FFB703", "#2EC4B6", "#FFFFFF"];
+  for (let i = 0; i < 28; i += 1) {
+    const piece = document.createElement("span");
+    piece.className = "confetti-piece";
+    piece.style.left = `${Math.random() * 100}%`;
+    piece.style.top = `${15 + Math.random() * 25}%`;
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDelay = `${Math.random() * 0.25}s`;
+    wrap.appendChild(piece);
+  }
+  document.body.appendChild(wrap);
+  setTimeout(() => wrap.remove(), 1800);
+}
+
+function renderSkeletons(containerId, count = 3) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = Array.from({ length: count })
+    .map(() => `<div class="skeleton-card"></div>`)
+    .join("");
+}
+
+function renderErrorCard(containerId, message, retryFn) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = `
+    <div class="glass item-card" style="border-color:rgba(255,77,109,0.5);">
+      <h3 style="margin-top:0;color:#ff8ca1;">Could not load this view</h3>
+      <p style="color:var(--text-muted);">${escapeHtml(message)}</p>
+      <button class="btn btn-primary btn-sm" id="retry-${containerId}">Retry</button>
+    </div>
+  `;
+  const btn = document.getElementById(`retry-${containerId}`);
+  if (btn && retryFn) btn.addEventListener("click", retryFn);
+}
+
+function setToken(token) {
+  state.token = token || "";
+  if (state.token) localStorage.setItem(TOKEN_KEY, state.token);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
 async function api(path, options = {}) {
+  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  if (state.token) {
+    headers.Authorization = `Bearer ${state.token}`;
+  }
   const opts = {
     credentials: "same-origin",
-    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
+    headers,
   };
   const res = await fetch(path, opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 401 && path !== "/api/auth/login") {
+      setToken("");
+    }
     throw new Error(data.error || `Request failed (${res.status})`);
   }
   return data;
+}
+
+// ---------------------------------------------------------------------------
+// Animated Poster Carousel
+// ---------------------------------------------------------------------------
+
+function mountPosterCarousel(containerId, isClientLoggedIn = false) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  clearInterval(state.posterTimers[containerId]);
+  let activeIdx = 0;
+
+  container.innerHTML = `
+    <div class="poster-track" id="${containerId}-track">
+      ${POSTERS.map(
+        (p, idx) => `
+        <div class="poster-slide ${idx === 0 ? "active" : ""}">
+          <img class="poster-bg" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.title)}" />
+          <div class="poster-overlay"></div>
+          <span class="poster-sparkle" style="top:20px;right:26px;">✦</span>
+          <span class="poster-sparkle" style="top:54px;right:78px;animation-delay:1.1s;color:#FFB703;">✨</span>
+          <div class="poster-content">
+            <span class="badge badge-gold"><span class="live-dot"></span> ${escapeHtml(p.badge)}</span>
+            <h2>${escapeHtml(p.title)}</h2>
+            <p>${escapeHtml(p.desc)}</p>
+            <button type="button" class="btn btn-primary btn-sm" data-poster-cat="${escapeHtml(p.category)}">
+              ${isClientLoggedIn ? `${escapeHtml(p.cta)} →` : "Explore Themes & Book →"}
+            </button>
+          </div>
+        </div>
+      `
+      ).join("")}
+    </div>
+    <div class="poster-controls">
+      <button type="button" class="poster-arrow" data-poster-prev="${containerId}" aria-label="Previous">&#8249;</button>
+      ${POSTERS.map((_, i) => `<button type="button" class="poster-dot ${i === 0 ? "active" : ""}" data-poster-dot="${i}" aria-label="Slide ${i + 1}"></button>`).join("")}
+      <button type="button" class="poster-arrow" data-poster-next="${containerId}" aria-label="Next">&#8250;</button>
+    </div>
+  `;
+
+  const track = document.getElementById(`${containerId}-track`);
+  const slides = Array.from(container.querySelectorAll(".poster-slide"));
+  const dots = Array.from(container.querySelectorAll("[data-poster-dot]"));
+
+  function goTo(idx) {
+    activeIdx = (idx + POSTERS.length) % POSTERS.length;
+    track.style.transform = `translateX(-${activeIdx * 100}%)`;
+    slides.forEach((s, i) => s.classList.toggle("active", i === activeIdx));
+    dots.forEach((d, i) => d.classList.toggle("active", i === activeIdx));
+  }
+
+  container.querySelector(`[data-poster-prev="${containerId}"]`).addEventListener("click", () => goTo(activeIdx - 1));
+  container.querySelector(`[data-poster-next="${containerId}"]`).addEventListener("click", () => goTo(activeIdx + 1));
+  dots.forEach((d) => d.addEventListener("click", () => goTo(Number(d.dataset.posterDot))));
+
+  container.querySelectorAll("[data-poster-cat]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cat = btn.dataset.posterCat;
+      if (state.user && state.user.role === "client") {
+        state.categoryFilter = cat;
+        state.activeTab = "explore";
+        renderCategoryChips();
+        loadCatalog();
+        document.getElementById("catalogGrid").scrollIntoView({ behavior: "smooth" });
+      } else {
+        document.getElementById("loginEmail").focus();
+        showToast("Sign in or tap 'Client App' demo below to book this theme!");
+      }
+    });
+  });
+
+  state.posterTimers[containerId] = setInterval(() => goTo(activeIdx + 1), 4600);
 }
 
 // ---------------------------------------------------------------------------
@@ -97,8 +261,20 @@ document.getElementById("installAppBtn").addEventListener("click", async () => {
 // Auth & Portal Routing
 // ---------------------------------------------------------------------------
 
+function setAuthError(msg) {
+  const box = document.getElementById("authErrorBox");
+  if (!msg) {
+    box.classList.add("hidden");
+    box.textContent = "";
+    return;
+  }
+  box.textContent = msg;
+  box.classList.remove("hidden");
+}
+
 document.querySelectorAll("[data-auth-tab]").forEach((btn) => {
   btn.addEventListener("click", () => {
+    setAuthError("");
     document.querySelectorAll("[data-auth-tab]").forEach((b) => b.classList.remove("active"));
     btn.classList.add("active");
     const mode = btn.dataset.authTab;
@@ -107,8 +283,18 @@ document.querySelectorAll("[data-auth-tab]").forEach((btn) => {
   });
 });
 
+document.querySelectorAll("[data-toggle-pw]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const input = document.getElementById(btn.dataset.togglePw);
+    const showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    btn.textContent = showing ? "Show" : "Hide";
+  });
+});
+
 document.querySelectorAll("[data-demo-role]").forEach((btn) => {
   btn.addEventListener("click", async () => {
+    setAuthError("");
     try {
       const data = await api("/api/auth/demo-login", {
         method: "POST",
@@ -117,9 +303,11 @@ document.querySelectorAll("[data-demo-role]").forEach((btn) => {
           email: btn.dataset.demoEmail || undefined,
         }),
       });
+      setToken(data.token);
       onAuthenticated(data.user);
       showToast(`Signed in as ${data.user.name} (${data.user.role})`);
     } catch (err) {
+      setAuthError(err.message);
       showToast(err.message);
     }
   });
@@ -127,6 +315,10 @@ document.querySelectorAll("[data-demo-role]").forEach((btn) => {
 
 document.getElementById("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  setAuthError("");
+  const submitBtn = document.getElementById("loginSubmitBtn");
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Signing in...";
   try {
     const data = await api("/api/auth/login", {
       method: "POST",
@@ -135,15 +327,23 @@ document.getElementById("loginForm").addEventListener("submit", async (e) => {
         password: document.getElementById("loginPassword").value,
       }),
     });
+    setToken(data.token);
     onAuthenticated(data.user);
     showToast(`Welcome back, ${data.user.name}!`);
   } catch (err) {
-    showToast(err.message);
+    setAuthError(err.message);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Sign In to Popp";
   }
 });
 
 document.getElementById("registerForm").addEventListener("submit", async (e) => {
   e.preventDefault();
+  setAuthError("");
+  const submitBtn = document.getElementById("registerSubmitBtn");
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Creating account...";
   try {
     const data = await api("/api/auth/register", {
       method: "POST",
@@ -156,15 +356,25 @@ document.getElementById("registerForm").addEventListener("submit", async (e) => 
         password: document.getElementById("regPassword").value,
       }),
     });
+    setToken(data.token);
     onAuthenticated(data.user);
+    launchConfetti();
     showToast("Account created! Welcome to Popp.");
   } catch (err) {
-    showToast(err.message);
+    setAuthError(err.message);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Create Account & Enter";
   }
 });
 
 document.getElementById("logoutBtn").addEventListener("click", async () => {
-  await api("/api/auth/logout", { method: "POST" });
+  try {
+    await api("/api/auth/logout", { method: "POST" });
+  } catch {
+    // ignore logout error
+  }
+  setToken("");
   state.user = null;
   renderShell();
   showToast("Signed out.");
@@ -175,6 +385,7 @@ function onAuthenticated(user) {
   if (user.role === "client") state.activeTab = "explore";
   else if (user.role === "decorator") state.activeTab = "tasks";
   else if (user.role === "admin") state.activeTab = "dispatch";
+  window.scrollTo({ top: 0, behavior: "smooth" });
   renderShell();
 }
 
@@ -194,6 +405,7 @@ function renderShell() {
 
   if (!state.user) {
     authView.classList.remove("hidden");
+    mountPosterCarousel("authPosterCarousel", false);
     return;
   }
 
@@ -212,6 +424,7 @@ function renderShell() {
     switchClientTab(state.activeTab || "explore");
   } else if (state.user.role === "decorator") {
     decoratorPortal.classList.remove("hidden");
+    document.getElementById("decoratorWelcomeTitle").textContent = `Hi ${state.user.name.split(" ")[0]} • ★${Number(state.user.avg_rating || 5).toFixed(1)}`;
     renderBottomNav([
       { id: "tasks", icon: "🎨", label: "My Tasks" },
       { id: "payouts", icon: "💸", label: "Payouts" },
@@ -246,6 +459,7 @@ function renderBottomNav(items) {
   nav.querySelectorAll("[data-nav-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.activeTab = btn.dataset.navTab;
+      window.scrollTo({ top: 0, behavior: "smooth" });
       renderShell();
     });
   });
@@ -260,7 +474,10 @@ async function switchClientTab(tab) {
   document.getElementById("clientBookingsTab").classList.toggle("hidden", tab !== "bookings");
   document.getElementById("clientAccountTab").classList.toggle("hidden", tab !== "account");
 
-  if (tab === "explore") await loadCatalog();
+  if (tab === "explore") {
+    mountPosterCarousel("clientPosterCarousel", true);
+    await loadCatalog();
+  }
   if (tab === "bookings") await loadClientBookings();
   if (tab === "account") renderClientProfile();
 }
@@ -296,14 +513,19 @@ document.getElementById("catalogSearch").addEventListener("input", (e) => {
 
 async function loadCatalog() {
   renderCategoryChips();
+  renderSkeletons("catalogGrid", 3);
   const params = new URLSearchParams();
   if (state.categoryFilter !== "All") params.set("category", state.categoryFilter);
   if (state.tierFilter !== "All") params.set("tier", state.tierFilter);
   if (state.searchQuery.trim()) params.set("q", state.searchQuery.trim());
 
-  const data = await api(`/api/catalog?${params.toString()}`);
-  state.catalog = data;
-  renderCatalogGrid();
+  try {
+    const data = await api(`/api/catalog?${params.toString()}`);
+    state.catalog = data;
+    renderCatalogGrid();
+  } catch (err) {
+    renderErrorCard("catalogGrid", err.message, loadCatalog);
+  }
 }
 
 function renderCatalogGrid() {
@@ -315,9 +537,11 @@ function renderCatalogGrid() {
 
   grid.innerHTML = state.catalog.packages
     .map(
-      (pkg) => `
-      <article class="glass pkg-card">
-        <img class="pkg-img" src="${escapeHtml(pkg.image_url)}" alt="${escapeHtml(pkg.title)}" loading="lazy" />
+      (pkg, idx) => `
+      <article class="glass pkg-card animate-in" style="animation-delay:${Math.min(idx * 45, 250)}ms;">
+        <div class="pkg-img-wrap">
+          <img class="pkg-img" src="${escapeHtml(pkg.image_url)}" alt="${escapeHtml(pkg.title)}" loading="lazy" />
+        </div>
         <div class="pkg-body">
           <div class="pkg-meta">
             <span class="badge badge-coral">${escapeHtml(pkg.category)}</span>
@@ -429,6 +653,7 @@ document.getElementById("createBookingForm").addEventListener("submit", async (e
       }),
     });
     document.getElementById("bookingModal").classList.add("hidden");
+    launchConfetti();
     showToast(`Booking #POPP-${res.booking.id} confirmed! Confirmation email ${res.email_log.delivery_status}.`);
     state.activeTab = "bookings";
     renderShell();
@@ -440,9 +665,14 @@ document.getElementById("createBookingForm").addEventListener("submit", async (e
 document.getElementById("refreshClientBookings").addEventListener("click", loadClientBookings);
 
 async function loadClientBookings() {
-  const data = await api("/api/client/bookings");
-  state.clientBookings = data.bookings;
-  renderClientBookings();
+  renderSkeletons("clientBookingsList", 2);
+  try {
+    const data = await api("/api/client/bookings");
+    state.clientBookings = data.bookings;
+    renderClientBookings();
+  } catch (err) {
+    renderErrorCard("clientBookingsList", err.message, loadClientBookings);
+  }
 }
 
 function renderTimeline(status) {
@@ -474,7 +704,7 @@ function renderClientBookings() {
   }
 
   list.innerHTML = state.clientBookings
-    .map((b) => {
+    .map((b, idx) => {
       const addonsText = b.addons.length ? b.addons.map((a) => a.name).join(", ") : "None";
       const decHtml = b.decorator
         ? `<div class="badge badge-gold">&#9733; ${b.decorator.avg_rating.toFixed(1)} &bull; ${escapeHtml(b.decorator.name)} assigned</div>`
@@ -499,7 +729,7 @@ function renderClientBookings() {
           : "";
 
       return `
-        <div class="glass item-card" id="booking-${b.id}">
+        <div class="glass item-card animate-in" style="animation-delay:${Math.min(idx * 50, 200)}ms;" id="booking-${b.id}">
           <div class="item-top">
             <div>
               <span class="badge badge-coral">#POPP-${b.id}</span>
@@ -531,7 +761,6 @@ function renderClientBookings() {
     })
     .join("");
 
-  // Bind star rating widgets
   const selectedRatings = {};
   list.querySelectorAll("[data-stars]").forEach((row) => {
     const bid = row.dataset.stars;
@@ -557,6 +786,7 @@ function renderClientBookings() {
           method: "POST",
           body: JSON.stringify({ rating: selectedRatings[bid] || 5, review }),
         });
+        launchConfetti();
         showToast(`Thanks! Decorator rating updated to ★${res.decorator_new_avg_rating.toFixed(2)}`);
         loadClientBookings();
       } catch (err) {
@@ -593,19 +823,24 @@ async function switchDecoratorTab(tab) {
 document.getElementById("refreshDecoratorTasks").addEventListener("click", loadDecoratorTasks);
 
 async function loadDecoratorTasks() {
-  const data = await api("/api/decorator/tasks");
-  state.decoratorTasks = data.tasks;
-  if (data.decorator) state.user = data.decorator;
+  renderSkeletons("decoratorTasksList", 2);
+  try {
+    const data = await api("/api/decorator/tasks");
+    state.decoratorTasks = data.tasks;
+    if (data.decorator) state.user = data.decorator;
 
-  const banner = document.getElementById("decoratorVerifyBanner");
-  if (!state.user.is_verified) {
-    banner.textContent = "Account status: Pending Verification / Suspended. Admin must verify your account before dispatching new tasks.";
-    banner.classList.remove("hidden");
-  } else {
-    banner.classList.add("hidden");
+    const banner = document.getElementById("decoratorVerifyBanner");
+    if (!state.user.is_verified) {
+      banner.textContent = "Account status: Pending Verification / Suspended. Admin must verify your account before dispatching new tasks.";
+      banner.classList.remove("hidden");
+    } else {
+      banner.classList.add("hidden");
+    }
+
+    renderDecoratorTasks();
+  } catch (err) {
+    renderErrorCard("decoratorTasksList", err.message, loadDecoratorTasks);
   }
-
-  renderDecoratorTasks();
 }
 
 function nextDecoratorAction(status) {
@@ -619,7 +854,7 @@ function renderDecoratorTasks() {
   const list = document.getElementById("decoratorTasksList");
   if (!state.decoratorTasks.length) {
     list.innerHTML = `
-      <div class="glass item-card">
+      <div class="glass item-card animate-in">
         <h3 style="margin-top:0;">No Dispatched Tasks Yet</h3>
         <p style="color:var(--text-muted);margin-bottom:0;">
           Your queue is currently empty. Pending and unassigned bookings remain hidden until the Popp Admin dispatches a job directly to you.
@@ -630,12 +865,12 @@ function renderDecoratorTasks() {
   }
 
   list.innerHTML = state.decoratorTasks
-    .map((t) => {
+    .map((t, idx) => {
       const action = nextDecoratorAction(t.status);
       const addonsText = t.addons.length ? t.addons.map((a) => a.name).join(", ") : "None";
       const displayStatus = t.status === "In Progress" ? "Setup In Progress" : t.status;
       return `
-        <div class="glass item-card">
+        <div class="glass item-card animate-in" style="animation-delay:${Math.min(idx * 50, 200)}ms;">
           <div class="item-top">
             <div>
               <span class="badge badge-coral">#POPP-${t.id} &bull; ${escapeHtml(t.category)}</span>
@@ -679,6 +914,7 @@ function renderDecoratorTasks() {
           method: "PATCH",
           body: JSON.stringify({ status: btn.dataset.nextStatus }),
         });
+        if (res.task.status === "Completed") launchConfetti();
         showToast(`Status updated to ${res.task.status}. Live update email ${res.email_log.delivery_status}!`);
         await loadDecoratorTasks();
       } catch (err) {
@@ -689,46 +925,51 @@ function renderDecoratorTasks() {
 }
 
 async function loadDecoratorPayouts() {
-  const data = await api("/api/decorator/payouts");
-  state.decoratorPayouts = data;
-  const s = data.summary;
+  renderSkeletons("decoratorPayoutList", 2);
+  try {
+    const data = await api("/api/decorator/payouts");
+    state.decoratorPayouts = data;
+    const s = data.summary;
 
-  document.getElementById("decoratorPayoutKpis").innerHTML = `
-    <div class="glass kpi-card"><div class="kpi-label">Total Earned</div><div class="kpi-value">${formatInr(s.total_earned_inr)}</div></div>
-    <div class="glass kpi-card"><div class="kpi-label">Unpaid Pending</div><div class="kpi-value" style="color:var(--coral);">${formatInr(s.unpaid_inr)}</div></div>
-    <div class="glass kpi-card"><div class="kpi-label">Paid Out</div><div class="kpi-value" style="color:var(--emerald);">${formatInr(s.paid_inr)}</div></div>
-    <div class="glass kpi-card"><div class="kpi-label">Completed Jobs</div><div class="kpi-value">${s.completed_jobs_count}</div></div>
-  `;
+    document.getElementById("decoratorPayoutKpis").innerHTML = `
+      <div class="glass kpi-card"><div class="kpi-label">Total Earned</div><div class="kpi-value">${formatInr(s.total_earned_inr)}</div></div>
+      <div class="glass kpi-card"><div class="kpi-label">Unpaid Pending</div><div class="kpi-value" style="color:var(--coral);">${formatInr(s.unpaid_inr)}</div></div>
+      <div class="glass kpi-card"><div class="kpi-label">Paid Out</div><div class="kpi-value" style="color:var(--emerald);">${formatInr(s.paid_inr)}</div></div>
+      <div class="glass kpi-card"><div class="kpi-label">Completed Jobs</div><div class="kpi-value">${s.completed_jobs_count}</div></div>
+    `;
 
-  const list = document.getElementById("decoratorPayoutList");
-  if (!data.ledger.length) {
-    list.innerHTML = `<div class="glass item-card">Completed tasks will appear here for payout tracking.</div>`;
-    return;
-  }
+    const list = document.getElementById("decoratorPayoutList");
+    if (!data.ledger.length) {
+      list.innerHTML = `<div class="glass item-card">Completed tasks will appear here for payout tracking.</div>`;
+      return;
+    }
 
-  list.innerHTML = data.ledger
-    .map(
-      (item) => `
-      <div class="glass item-card">
-        <div class="item-top">
-          <div>
-            <strong>#POPP-${item.id} &bull; ${escapeHtml(item.package_title)}</strong>
-            <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(item.event_date)} &bull; ${escapeHtml(item.city)}</div>
+    list.innerHTML = data.ledger
+      .map(
+        (item) => `
+        <div class="glass item-card animate-in">
+          <div class="item-top">
+            <div>
+              <strong>#POPP-${item.id} &bull; ${escapeHtml(item.package_title)}</strong>
+              <div style="font-size:12px;color:var(--text-muted);">${escapeHtml(item.event_date)} &bull; ${escapeHtml(item.city)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="price-tag">${formatInr(item.decorator_payout_inr)}</div>
+              <span class="badge ${item.payout_status === "Paid" ? "badge-emerald" : "badge-gold"}">${escapeHtml(item.payout_status)}</span>
+            </div>
           </div>
-          <div style="text-align:right;">
-            <div class="price-tag">${formatInr(item.decorator_payout_inr)}</div>
-            <span class="badge ${item.payout_status === "Paid" ? "badge-emerald" : "badge-gold"}">${escapeHtml(item.payout_status)}</span>
-          </div>
+          ${
+            item.payout_ref
+              ? `<div style="font-size:12px;color:var(--text-muted);">Transaction Ref: <code>${escapeHtml(item.payout_ref)}</code> &bull; Paid at ${escapeHtml(item.paid_at)} UTC</div>`
+              : `<div style="font-size:12px;color:var(--text-muted);">Awaiting Admin UPI/Bank settlement</div>`
+          }
         </div>
-        ${
-          item.payout_ref
-            ? `<div style="font-size:12px;color:var(--text-muted);">Transaction Ref: <code>${escapeHtml(item.payout_ref)}</code> &bull; Paid at ${escapeHtml(item.paid_at)} UTC</div>`
-            : `<div style="font-size:12px;color:var(--text-muted);">Awaiting Admin UPI/Bank settlement</div>`
-        }
-      </div>
-    `
-    )
-    .join("");
+      `
+      )
+      .join("");
+  } catch (err) {
+    renderErrorCard("decoratorPayoutList", err.message, loadDecoratorPayouts);
+  }
 }
 
 function renderDecoratorProfile() {
@@ -754,7 +995,11 @@ async function switchAdminTab(tab) {
   document.getElementById("adminCatalogTab").classList.toggle("hidden", tab !== "catalog");
   document.getElementById("adminLogsTab").classList.toggle("hidden", tab !== "logs");
 
-  await loadAdminOverview();
+  try {
+    await loadAdminOverview();
+  } catch (err) {
+    showToast(err.message);
+  }
   if (tab === "dispatch") await loadAdminDispatch();
   if (tab === "payouts") await loadAdminPayouts();
   if (tab === "catalog") await loadAdminCatalogAndTeam();
@@ -774,28 +1019,32 @@ async function loadAdminOverview() {
 }
 
 document.getElementById("adminStatusFilter").addEventListener("change", loadAdminDispatch);
-document.getElementById("refreshAdminBtn").addEventListener("click", () => switchAdminTab("dispatch"));
+document.getElementById("refreshAdminBtn").addEventListener("click", () => switchAdminTab(state.activeTab || "dispatch"));
 
 async function loadAdminDispatch() {
-  const status = document.getElementById("adminStatusFilter").value;
-  const params = status !== "All" ? `?status=${encodeURIComponent(status)}` : "";
-  const [bookingsRes, decRes] = await Promise.all([
-    api(`/api/admin/bookings${params}`),
-    api("/api/admin/decorators?verified_only=1"),
-  ]);
-  state.adminBookings = bookingsRes.bookings;
-  state.adminDecoratorsByCity = { default: decRes.decorators };
+  renderSkeletons("adminBookingsList", 2);
+  try {
+    const status = document.getElementById("adminStatusFilter").value;
+    const params = status !== "All" ? `?status=${encodeURIComponent(status)}` : "";
+    const [bookingsRes, decRes] = await Promise.all([
+      api(`/api/admin/bookings${params}`),
+      api("/api/admin/decorators?verified_only=1"),
+    ]);
+    state.adminBookings = bookingsRes.bookings;
+    state.adminDecoratorsByCity = { default: decRes.decorators };
 
-  // Pre-fetch city-specific ranked decorators for pending bookings
-  const cities = [...new Set(state.adminBookings.filter((b) => !b.is_dispatched).map((b) => b.city))];
-  await Promise.all(
-    cities.map(async (city) => {
-      const res = await api(`/api/admin/decorators?verified_only=1&city=${encodeURIComponent(city)}`);
-      state.adminDecoratorsByCity[city] = res.decorators;
-    })
-  );
+    const cities = [...new Set(state.adminBookings.filter((b) => !b.is_dispatched).map((b) => b.city))];
+    await Promise.all(
+      cities.map(async (city) => {
+        const res = await api(`/api/admin/decorators?verified_only=1&city=${encodeURIComponent(city)}`);
+        state.adminDecoratorsByCity[city] = res.decorators;
+      })
+    );
 
-  renderAdminBookings();
+    renderAdminBookings();
+  } catch (err) {
+    renderErrorCard("adminBookingsList", err.message, loadAdminDispatch);
+  }
 }
 
 function renderAdminBookings() {
@@ -806,7 +1055,7 @@ function renderAdminBookings() {
   }
 
   list.innerHTML = state.adminBookings
-    .map((b) => {
+    .map((b, idx) => {
       const ranked = state.adminDecoratorsByCity[b.city] || state.adminDecoratorsByCity.default || [];
       const suggestedPayout = Math.round(Number(b.subtotal_inr) * 0.6);
 
@@ -858,7 +1107,7 @@ function renderAdminBookings() {
         `;
 
       return `
-        <div class="glass item-card">
+        <div class="glass item-card animate-in" style="animation-delay:${Math.min(idx * 45, 200)}ms;">
           <div class="item-top">
             <div>
               <span class="badge badge-coral">#POPP-${b.id}</span>
@@ -902,174 +1151,183 @@ function renderAdminBookings() {
 }
 
 async function loadAdminPayouts() {
-  const data = await api("/api/admin/payouts");
-  state.adminPayouts = data.payouts;
-  const list = document.getElementById("adminPayoutsList");
+  renderSkeletons("adminPayoutsList", 2);
+  try {
+    const data = await api("/api/admin/payouts");
+    state.adminPayouts = data.payouts;
+    const list = document.getElementById("adminPayoutsList");
 
-  if (!state.adminPayouts.length) {
-    list.innerHTML = `<div class="glass item-card">No completed setups awaiting payout yet.</div>`;
-    return;
-  }
+    if (!state.adminPayouts.length) {
+      list.innerHTML = `<div class="glass item-card">No completed setups awaiting payout yet.</div>`;
+      return;
+    }
 
-  list.innerHTML = state.adminPayouts
-    .map(
-      (p) => `
-      <div class="glass item-card">
-        <div class="item-top">
-          <div>
-            <span class="badge badge-coral">#POPP-${p.id}</span>
-            <span class="badge ${p.payout_status === "Paid" ? "badge-emerald" : "badge-gold"}">${escapeHtml(p.payout_status)}</span>
-            <h3 style="margin:8px 0 4px;">${escapeHtml(p.decorator?.name || "Decorator")} — ${escapeHtml(p.package_title)}</h3>
-            <div style="font-size:13px;color:var(--text-muted);">${escapeHtml(p.event_date)} &bull; ${escapeHtml(p.city)}</div>
+    list.innerHTML = state.adminPayouts
+      .map(
+        (p) => `
+        <div class="glass item-card animate-in">
+          <div class="item-top">
+            <div>
+              <span class="badge badge-coral">#POPP-${p.id}</span>
+              <span class="badge ${p.payout_status === "Paid" ? "badge-emerald" : "badge-gold"}">${escapeHtml(p.payout_status)}</span>
+              <h3 style="margin:8px 0 4px;">${escapeHtml(p.decorator?.name || "Decorator")} — ${escapeHtml(p.package_title)}</h3>
+              <div style="font-size:13px;color:var(--text-muted);">${escapeHtml(p.event_date)} &bull; ${escapeHtml(p.city)}</div>
+            </div>
+            <div class="price-tag">${formatInr(p.decorator_payout_inr)}</div>
           </div>
-          <div class="price-tag">${formatInr(p.decorator_payout_inr)}</div>
+
+          ${
+            p.payout_status === "Unpaid"
+              ? `
+              <div class="actions-row">
+                <input class="input" style="max-width:280px;" placeholder="UPI / Bank Ref ID (e.g. UPI-99481234)" data-pay-ref="${p.id}" />
+                <button class="btn btn-gold btn-sm" data-pay-btn="${p.id}">Pay Decorator</button>
+              </div>
+            `
+              : `
+              <div class="actions-row">
+                <span style="font-size:13px;color:var(--text-muted);">Ref: <code>${escapeHtml(p.payout_ref)}</code> &bull; Paid ${escapeHtml(p.paid_at)} UTC</span>
+                <a class="btn btn-whatsapp btn-sm" href="${escapeHtml(p.whatsapp_links.admin_payout_confirmation)}" target="_blank" rel="noopener">WhatsApp Payment Confirmation</a>
+              </div>
+            `
+          }
         </div>
+      `
+      )
+      .join("");
 
-        ${
-          p.payout_status === "Unpaid"
-            ? `
-            <div class="actions-row">
-              <input class="input" style="max-width:280px;" placeholder="UPI / Bank Ref ID (e.g. UPI-99481234)" data-pay-ref="${p.id}" />
-              <button class="btn btn-gold btn-sm" data-pay-btn="${p.id}">Pay Decorator</button>
-            </div>
-          `
-            : `
-            <div class="actions-row">
-              <span style="font-size:13px;color:var(--text-muted);">Ref: <code>${escapeHtml(p.payout_ref)}</code> &bull; Paid ${escapeHtml(p.paid_at)} UTC</span>
-              <a class="btn btn-whatsapp btn-sm" href="${escapeHtml(p.whatsapp_links.admin_payout_confirmation)}" target="_blank" rel="noopener">WhatsApp Payment Confirmation</a>
-            </div>
-          `
+    list.querySelectorAll("[data-pay-btn]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const bid = btn.dataset.payBtn;
+        const ref = list.querySelector(`[data-pay-ref="${bid}"]`).value.trim();
+        if (!ref) {
+          showToast("Please enter a UPI / Bank Transaction Reference ID.");
+          return;
         }
-      </div>
-    `
-    )
-    .join("");
-
-  list.querySelectorAll("[data-pay-btn]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const bid = btn.dataset.payBtn;
-      const ref = list.querySelector(`[data-pay-ref="${bid}"]`).value.trim();
-      if (!ref) {
-        showToast("Please enter a UPI / Bank Transaction Reference ID.");
-        return;
-      }
-      try {
-        const res = await api(`/api/admin/payouts/${bid}/pay`, {
-          method: "POST",
-          body: JSON.stringify({ payout_ref: ref }),
-        });
-        showToast(`Payout marked Paid! Receipt email ${res.email_log.delivery_status}.`);
-        await loadAdminOverview();
-        await loadAdminPayouts();
-      } catch (err) {
-        showToast(err.message);
-      }
+        try {
+          const res = await api(`/api/admin/payouts/${bid}/pay`, {
+            method: "POST",
+            body: JSON.stringify({ payout_ref: ref }),
+          });
+          showToast(`Payout marked Paid! Receipt email ${res.email_log.delivery_status}.`);
+          await loadAdminOverview();
+          await loadAdminPayouts();
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
     });
-  });
+  } catch (err) {
+    renderErrorCard("adminPayoutsList", err.message, loadAdminPayouts);
+  }
 }
 
 async function loadAdminCatalogAndTeam() {
-  const [catRes, decRes] = await Promise.all([
-    api("/api/admin/catalog"),
-    api("/api/admin/decorators"),
-  ]);
-  state.adminCatalog = catRes;
-  state.adminAllDecorators = decRes.decorators;
+  try {
+    const [catRes, decRes] = await Promise.all([
+      api("/api/admin/catalog"),
+      api("/api/admin/decorators"),
+    ]);
+    state.adminCatalog = catRes;
+    state.adminAllDecorators = decRes.decorators;
 
-  document.getElementById("adminDecoratorsTable").innerHTML = `
-    <table class="popp-table">
-      <thead><tr><th>Decorator</th><th>City</th><th>Rating</th><th>Jobs</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody>
-        ${state.adminAllDecorators
-          .map(
-            (d) => `
-          <tr>
-            <td><strong>${escapeHtml(d.name)}</strong><br><span style="color:var(--text-muted);font-size:11px;">${escapeHtml(d.email)}</span></td>
-            <td>${escapeHtml(d.city)}</td>
-            <td><span class="badge badge-gold">&#9733; ${d.avg_rating.toFixed(2)}</span></td>
-            <td>${d.completed_jobs_count}</td>
-            <td>${d.is_verified ? '<span class="badge badge-emerald">Verified</span>' : '<span class="badge badge-coral">Suspended</span>'}</td>
-            <td><button class="btn btn-ghost btn-sm" data-toggle-dec="${d.id}">${d.is_verified ? "Suspend" : "Verify"}</button></td>
-          </tr>
-        `
-          )
-          .join("")}
-      </tbody>
-    </table>
-  `;
+    document.getElementById("adminDecoratorsTable").innerHTML = `
+      <table class="popp-table">
+        <thead><tr><th>Decorator</th><th>City</th><th>Rating</th><th>Jobs</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          ${state.adminAllDecorators
+            .map(
+              (d) => `
+            <tr>
+              <td><strong>${escapeHtml(d.name)}</strong><br><span style="color:var(--text-muted);font-size:11px;">${escapeHtml(d.email)}</span></td>
+              <td>${escapeHtml(d.city)}</td>
+              <td><span class="badge badge-gold">&#9733; ${d.avg_rating.toFixed(2)}</span></td>
+              <td>${d.completed_jobs_count}</td>
+              <td>${d.is_verified ? '<span class="badge badge-emerald">Verified</span>' : '<span class="badge badge-coral">Suspended</span>'}</td>
+              <td><button class="btn btn-ghost btn-sm" data-toggle-dec="${d.id}">${d.is_verified ? "Suspend" : "Verify"}</button></td>
+            </tr>
+          `
+            )
+            .join("")}
+        </tbody>
+      </table>
+    `;
 
-  document.querySelectorAll("[data-toggle-dec]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      await api(`/api/admin/decorators/${btn.dataset.toggleDec}/verify`, { method: "PATCH", body: "{}" });
-      showToast("Decorator verification updated.");
-      loadAdminCatalogAndTeam();
-    });
-  });
-
-  document.getElementById("adminPackagesTable").innerHTML = `
-    <table class="popp-table">
-      <thead><tr><th>Package</th><th>Category / Tier</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody>
-        ${state.adminCatalog.packages
-          .map(
-            (p) => `
-          <tr>
-            <td><strong>${escapeHtml(p.title)}</strong></td>
-            <td>${escapeHtml(p.category)} &bull; ${escapeHtml(p.budget_tier)}</td>
-            <td>${formatInr(p.price_inr)}</td>
-            <td>${p.is_available ? '<span class="badge badge-emerald">Active</span>' : '<span class="badge badge-muted">Hidden</span>'}</td>
-            <td><button class="btn btn-ghost btn-sm" data-toggle-pkg="${p.id}" data-pkg-avail="${p.is_available ? 1 : 0}">${p.is_available ? "Disable" : "Enable"}</button></td>
-          </tr>
-        `
-          )
-          .join("")}
-      </tbody>
-    </table>
-  `;
-
-  document.querySelectorAll("[data-toggle-pkg]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const currentlyActive = btn.dataset.pkgAvail === "1";
-      await api(`/api/admin/packages/${btn.dataset.togglePkg}`, {
-        method: "PUT",
-        body: JSON.stringify({ is_available: !currentlyActive }),
+    document.querySelectorAll("[data-toggle-dec]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        await api(`/api/admin/decorators/${btn.dataset.toggleDec}/verify`, { method: "PATCH", body: "{}" });
+        showToast("Decorator verification updated.");
+        loadAdminCatalogAndTeam();
       });
-      showToast("Package availability updated.");
-      loadAdminCatalogAndTeam();
     });
-  });
 
-  document.getElementById("adminAddonsTable").innerHTML = `
-    <table class="popp-table">
-      <thead><tr><th>Add-On</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody>
-        ${state.adminCatalog.addons
-          .map(
-            (a) => `
-          <tr>
-            <td><strong>${escapeHtml(a.name)}</strong><br><span style="color:var(--text-muted);font-size:11px;">${escapeHtml(a.description)}</span></td>
-            <td>${formatInr(a.price_inr)}</td>
-            <td>${a.is_available ? '<span class="badge badge-emerald">Active</span>' : '<span class="badge badge-muted">Hidden</span>'}</td>
-            <td><button class="btn btn-ghost btn-sm" data-toggle-addon="${a.id}" data-addon-avail="${a.is_available ? 1 : 0}">${a.is_available ? "Disable" : "Enable"}</button></td>
-          </tr>
-        `
-          )
-          .join("")}
-      </tbody>
-    </table>
-  `;
+    document.getElementById("adminPackagesTable").innerHTML = `
+      <table class="popp-table">
+        <thead><tr><th>Package</th><th>Category / Tier</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          ${state.adminCatalog.packages
+            .map(
+              (p) => `
+            <tr>
+              <td><strong>${escapeHtml(p.title)}</strong></td>
+              <td>${escapeHtml(p.category)} &bull; ${escapeHtml(p.budget_tier)}</td>
+              <td>${formatInr(p.price_inr)}</td>
+              <td>${p.is_available ? '<span class="badge badge-emerald">Active</span>' : '<span class="badge badge-muted">Hidden</span>'}</td>
+              <td><button class="btn btn-ghost btn-sm" data-toggle-pkg="${p.id}" data-pkg-avail="${p.is_available ? 1 : 0}">${p.is_available ? "Disable" : "Enable"}</button></td>
+            </tr>
+          `
+            )
+            .join("")}
+        </tbody>
+      </table>
+    `;
 
-  document.querySelectorAll("[data-toggle-addon]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const currentlyActive = btn.dataset.addonAvail === "1";
-      await api(`/api/admin/addons/${btn.dataset.toggleAddon}`, {
-        method: "PUT",
-        body: JSON.stringify({ is_available: !currentlyActive }),
+    document.querySelectorAll("[data-toggle-pkg]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const currentlyActive = btn.dataset.pkgAvail === "1";
+        await api(`/api/admin/packages/${btn.dataset.togglePkg}`, {
+          method: "PUT",
+          body: JSON.stringify({ is_available: !currentlyActive }),
+        });
+        showToast("Package availability updated.");
+        loadAdminCatalogAndTeam();
       });
-      showToast("Add-on availability updated.");
-      loadAdminCatalogAndTeam();
     });
-  });
+
+    document.getElementById("adminAddonsTable").innerHTML = `
+      <table class="popp-table">
+        <thead><tr><th>Add-On</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody>
+          ${state.adminCatalog.addons
+            .map(
+              (a) => `
+            <tr>
+              <td><strong>${escapeHtml(a.name)}</strong><br><span style="color:var(--text-muted);font-size:11px;">${escapeHtml(a.description)}</span></td>
+              <td>${formatInr(a.price_inr)}</td>
+              <td>${a.is_available ? '<span class="badge badge-emerald">Active</span>' : '<span class="badge badge-muted">Hidden</span>'}</td>
+              <td><button class="btn btn-ghost btn-sm" data-toggle-addon="${a.id}" data-addon-avail="${a.is_available ? 1 : 0}">${a.is_available ? "Disable" : "Enable"}</button></td>
+            </tr>
+          `
+            )
+            .join("")}
+        </tbody>
+      </table>
+    `;
+
+    document.querySelectorAll("[data-toggle-addon]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const currentlyActive = btn.dataset.addonAvail === "1";
+        await api(`/api/admin/addons/${btn.dataset.toggleAddon}`, {
+          method: "PUT",
+          body: JSON.stringify({ is_available: !currentlyActive }),
+        });
+        showToast("Add-on availability updated.");
+        loadAdminCatalogAndTeam();
+      });
+    });
+  } catch (err) {
+    showToast(err.message);
+  }
 }
 
 document.getElementById("adminAddPackageForm").addEventListener("submit", async (e) => {
@@ -1117,45 +1375,50 @@ document.getElementById("adminAddAddonForm").addEventListener("submit", async (e
 document.getElementById("refreshLogsBtn").addEventListener("click", loadAdminLogs);
 
 async function loadAdminLogs() {
-  const data = await api("/api/admin/notifications");
-  state.adminLogs = data.logs;
-  const wrap = document.getElementById("adminLogsList");
-  if (!state.adminLogs.length) {
-    wrap.innerHTML = `<p style="color:var(--text-muted);margin:0;">No emails triggered yet. Create a booking, dispatch a decorator, or pay out a completed job to see logs here.</p>`;
-    return;
-  }
+  renderSkeletons("adminLogsList", 1);
+  try {
+    const data = await api("/api/admin/notifications");
+    state.adminLogs = data.logs;
+    const wrap = document.getElementById("adminLogsList");
+    if (!state.adminLogs.length) {
+      wrap.innerHTML = `<p style="color:var(--text-muted);margin:0;">No emails triggered yet. Create a booking, dispatch a decorator, or pay out a completed job to see logs here.</p>`;
+      return;
+    }
 
-  wrap.innerHTML = `
-    <table class="popp-table">
-      <thead><tr><th>Sent At</th><th>Recipient</th><th>Type</th><th>Subject</th><th>Delivery</th><th>HTML</th></tr></thead>
-      <tbody>
-        ${state.adminLogs
-          .map(
-            (l) => `
-          <tr>
-            <td style="white-space:nowrap;">${escapeHtml(l.sent_at)}</td>
-            <td>${escapeHtml(l.recipient_email)} <span class="badge badge-muted">${escapeHtml(l.recipient_role)}</span></td>
-            <td><code>${escapeHtml(l.email_type)}</code></td>
-            <td>${escapeHtml(l.subject)}</td>
-            <td><span class="badge ${l.delivery_status === "sent" ? "badge-emerald" : "badge-gold"}">${escapeHtml(l.delivery_status)}</span></td>
-            <td><button class="btn btn-ghost btn-sm" data-preview-log="${l.id}">Preview</button></td>
-          </tr>
-        `
-          )
-          .join("")}
-      </tbody>
-    </table>
-  `;
+    wrap.innerHTML = `
+      <table class="popp-table">
+        <thead><tr><th>Sent At</th><th>Recipient</th><th>Type</th><th>Subject</th><th>Delivery</th><th>HTML</th></tr></thead>
+        <tbody>
+          ${state.adminLogs
+            .map(
+              (l) => `
+            <tr>
+              <td style="white-space:nowrap;">${escapeHtml(l.sent_at)}</td>
+              <td>${escapeHtml(l.recipient_email)} <span class="badge badge-muted">${escapeHtml(l.recipient_role)}</span></td>
+              <td><code>${escapeHtml(l.email_type)}</code></td>
+              <td>${escapeHtml(l.subject)}</td>
+              <td><span class="badge ${l.delivery_status === "sent" ? "badge-emerald" : "badge-gold"}">${escapeHtml(l.delivery_status)}</span></td>
+              <td><button class="btn btn-ghost btn-sm" data-preview-log="${l.id}">Preview</button></td>
+            </tr>
+          `
+            )
+            .join("")}
+        </tbody>
+      </table>
+    `;
 
-  wrap.querySelectorAll("[data-preview-log]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const log = state.adminLogs.find((x) => Number(x.id) === Number(btn.dataset.previewLog));
-      if (!log) return;
-      document.getElementById("emailPreviewSubject").textContent = log.subject;
-      document.getElementById("emailPreviewFrame").srcdoc = log.html_preview;
-      document.getElementById("emailPreviewModal").classList.remove("hidden");
+    wrap.querySelectorAll("[data-preview-log]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const log = state.adminLogs.find((x) => Number(x.id) === Number(btn.dataset.previewLog));
+        if (!log) return;
+        document.getElementById("emailPreviewSubject").textContent = log.subject;
+        document.getElementById("emailPreviewFrame").srcdoc = log.html_preview;
+        document.getElementById("emailPreviewModal").classList.remove("hidden");
+      });
     });
-  });
+  } catch (err) {
+    renderErrorCard("adminLogsList", err.message, loadAdminLogs);
+  }
 }
 
 document.getElementById("closeEmailPreview").addEventListener("click", () => {

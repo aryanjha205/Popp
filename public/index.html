@@ -32,95 +32,75 @@
   </header>
 
   <main class="app-shell">
-    <!-- Auth & Role Switcher Landing -->
-    <section id="authView">
-      <div class="auth-hero">
-        <div class="glass hero-card">
-          <span class="badge badge-gold">ON-DEMAND DECORATION PWA</span>
-          <h1>Transform any room in 2 hours.</h1>
-          <p>
-            Birthdays, Anniversaries, Proposals, Baby Showers, Housewarmings, Festivals, and Corporate Pop-Ups.
-            Choose a curated setup, track live decorator dispatch, and receive instant receipts via Email &amp; WhatsApp.
-          </p>
+    <!-- Auth & Poster Showcase Landing -->
+    <section id="authView" class="animate-in">
+      <!-- Top Animated Posters Carousel -->
+      <div id="authPosterCarousel" class="poster-carousel"></div>
 
-          <div style="margin-bottom:10px;font-size:12px;font-weight:700;color:var(--gold);letter-spacing:0.8px;text-transform:uppercase;">
-            1-Click Demo Portals
+      <div class="auth-layout">
+        <!-- Proper Sign In / Sign Up Card -->
+        <div class="glass auth-card">
+          <div class="auth-card-header">
+            <img src="/static/icons/icon-192.png" alt="Popp" />
+            <div>
+              <h2 style="margin:0;font-size:20px;">Welcome to Popp</h2>
+              <span style="font-size:12px;color:var(--text-muted);">Sign in or create your celebration account</span>
+            </div>
           </div>
-          <div class="demo-grid">
-            <button class="demo-btn" data-demo-role="client">
-              <div>
-                <strong>Client Portal — Ananya Iyer</strong>
-                <span>Browse packages, customize add-ons, track live setup &amp; invoices</span>
-              </div>
-              <span class="badge badge-coral">Enter &rarr;</span>
-            </button>
-            <button class="demo-btn" data-demo-role="decorator" data-demo-email="decorator@popp.in">
-              <div>
-                <strong>Decorator Portal — Rhea Kapoor (&#9733; 4.9 Top Rated)</strong>
-                <span>Strict isolated view: see only tasks dispatched to Rhea</span>
-              </div>
-              <span class="badge badge-gold">Enter &rarr;</span>
-            </button>
-            <button class="demo-btn" data-demo-role="decorator" data-demo-email="kabir@popp.in">
-              <div>
-                <strong>Decorator Portal — Kabir Sharma (&#9733; 4.6)</strong>
-                <span>Test strict isolation: starts empty until Admin dispatches to Kabir</span>
-              </div>
-              <span class="badge badge-muted">Enter &rarr;</span>
-            </button>
-            <button class="demo-btn" data-demo-role="admin">
-              <div>
-                <strong>Admin Central Dispatch — Aarav Mehta</strong>
-                <span>Top-rated ranking, dispatch, UPI payouts, catalog &amp; email logs</span>
-              </div>
-              <span class="badge badge-emerald">Enter &rarr;</span>
-            </button>
-          </div>
-        </div>
 
-        <div class="glass auth-box">
           <div class="seg-tabs">
             <button class="seg-tab active" data-auth-tab="login">Sign In</button>
-            <button class="seg-tab" data-auth-tab="register">Create Account</button>
+            <button class="seg-tab" data-auth-tab="register">Sign Up</button>
           </div>
+
+          <div id="authErrorBox" class="auth-error hidden"></div>
 
           <form id="loginForm">
             <div class="field">
-              <label for="loginEmail">Email</label>
-              <input id="loginEmail" class="input" type="email" placeholder="client@popp.in" required />
+              <label for="loginEmail">Email Address</label>
+              <input id="loginEmail" class="input" type="email" placeholder="you@example.com" autocomplete="email" required />
             </div>
             <div class="field">
               <label for="loginPassword">Password</label>
-              <input id="loginPassword" class="input" type="password" placeholder="popp1234" required />
+              <div class="password-wrap">
+                <input id="loginPassword" class="input" type="password" placeholder="Enter your password" autocomplete="current-password" required style="padding-right:64px;" />
+                <button type="button" class="pw-toggle" data-toggle-pw="loginPassword">Show</button>
+              </div>
             </div>
-            <button type="submit" class="btn btn-primary" style="width:100%;">Sign In to Popp</button>
-            <p style="font-size:12px;color:var(--text-muted);margin:12px 0 0;">
-              Demo password for seeded accounts: <code>popp1234</code>
+            <button id="loginSubmitBtn" type="submit" class="btn btn-primary" style="width:100%;">Sign In to Popp</button>
+            <p style="font-size:12px;color:var(--text-muted);margin:12px 0 0;text-align:center;">
+              Demo accounts use password <code>popp1234</code>
             </p>
           </form>
 
           <form id="registerForm" class="hidden">
             <div class="field">
               <label for="regName">Full Name</label>
-              <input id="regName" class="input" type="text" placeholder="Your full name" required />
+              <input id="regName" class="input" type="text" placeholder="Ananya Iyer" autocomplete="name" required />
             </div>
             <div class="grid-2">
               <div class="field">
                 <label for="regEmail">Email</label>
-                <input id="regEmail" class="input" type="email" placeholder="you@example.com" required />
+                <input id="regEmail" class="input" type="email" placeholder="you@example.com" autocomplete="email" required />
               </div>
               <div class="field">
                 <label for="regPhone">WhatsApp Phone</label>
-                <input id="regPhone" class="input" type="tel" placeholder="+919820012345" required />
+                <input id="regPhone" class="input" type="tel" placeholder="+919820012345" autocomplete="tel" required />
               </div>
             </div>
             <div class="grid-2">
               <div class="field">
                 <label for="regCity">City</label>
-                <input id="regCity" class="input" type="text" value="Mumbai" required />
+                <select id="regCity" required>
+                  <option value="Mumbai">Mumbai</option>
+                  <option value="Bengaluru">Bengaluru</option>
+                  <option value="Delhi NCR">Delhi NCR</option>
+                  <option value="Pune">Pune</option>
+                  <option value="Hyderabad">Hyderabad</option>
+                </select>
               </div>
               <div class="field">
-                <label for="regRole">Portal Role</label>
+                <label for="regRole">I want to join as</label>
                 <select id="regRole">
                   <option value="client">Client (Book Setups)</option>
                   <option value="decorator">Event Decorator (Partner)</option>
@@ -129,17 +109,67 @@
             </div>
             <div class="field">
               <label for="regPassword">Password (min 6 chars)</label>
-              <input id="regPassword" class="input" type="password" minlength="6" required />
+              <div class="password-wrap">
+                <input id="regPassword" class="input" type="password" minlength="6" placeholder="Create password" autocomplete="new-password" required style="padding-right:64px;" />
+                <button type="button" class="pw-toggle" data-toggle-pw="regPassword">Show</button>
+              </div>
             </div>
-            <button type="submit" class="btn btn-primary" style="width:100%;">Create Popp Account</button>
+            <button id="registerSubmitBtn" type="submit" class="btn btn-primary" style="width:100%;">Create Account &amp; Enter</button>
           </form>
+        </div>
+
+        <!-- 1-Click Demo Portals & Highlights -->
+        <div class="glass demo-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <span class="badge badge-gold">1-CLICK DEMO PORTALS</span>
+            <span style="font-size:11px;color:var(--text-muted);">Instant role preview</span>
+          </div>
+          <div class="demo-pills-grid">
+            <button class="demo-tile" data-demo-role="client">
+              <span class="badge badge-coral">Client App</span>
+              <strong>Ananya Iyer</strong>
+              <span>Browse themes, book add-ons, track live setups &amp; download invoices.</span>
+            </button>
+            <button class="demo-tile" data-demo-role="decorator" data-demo-email="decorator@popp.in">
+              <span class="badge badge-gold">&#9733; 4.9 Top Rated</span>
+              <strong>Rhea Kapoor</strong>
+              <span>Isolated partner app showing only tasks dispatched to Rhea.</span>
+            </button>
+            <button class="demo-tile" data-demo-role="decorator" data-demo-email="kabir@popp.in">
+              <span class="badge badge-muted">&#9733; 4.6 Partner</span>
+              <strong>Kabir Sharma</strong>
+              <span>Starts empty until Admin dispatches a job to Kabir.</span>
+            </button>
+            <button class="demo-tile" data-demo-role="admin">
+              <span class="badge badge-emerald">Central Ops</span>
+              <strong>Aarav Mehta (Admin)</strong>
+              <span>Top-rated dispatch, UPI payouts, catalog &amp; email logs.</span>
+            </button>
+          </div>
+
+          <div class="trust-strip">
+            <div class="trust-pill">
+              <strong>120 Min</strong>
+              <span>Setup Guarantee</span>
+            </div>
+            <div class="trust-pill">
+              <strong>4.9&#9733;</strong>
+              <span>Verified Stylists</span>
+            </div>
+            <div class="trust-pill">
+              <strong>Instant</strong>
+              <span>Email &amp; WhatsApp</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- CLIENT PORTAL -->
-    <section id="clientPortal" class="hidden">
+    <section id="clientPortal" class="hidden animate-in">
       <div id="clientExploreTab">
+        <div id="clientPosterCarousel" class="poster-carousel"></div>
+
         <div class="section-header">
           <div>
             <h2>Curated Setup Packages</h2>
@@ -182,15 +212,17 @@
     </section>
 
     <!-- EVENT DECORATOR PORTAL -->
-    <section id="decoratorPortal" class="hidden">
-      <div id="decoratorTasksTab">
-        <div class="section-header">
-          <div>
-            <h2>Dispatched Tasks</h2>
-            <span style="font-size:13px;color:var(--text-muted);">Strict isolation: only bookings explicitly dispatched to you appear here.</span>
-          </div>
-          <button id="refreshDecoratorTasks" class="btn btn-ghost btn-sm">Refresh</button>
+    <section id="decoratorPortal" class="hidden animate-in">
+      <div class="portal-welcome">
+        <div>
+          <span class="badge badge-gold">PARTNER WORKSPACE</span>
+          <h2 id="decoratorWelcomeTitle" style="margin:6px 0 2px;font-size:20px;">Decorator Tasks</h2>
+          <span style="font-size:12px;color:var(--text-muted);">Strict isolation: only tasks dispatched to you appear here.</span>
         </div>
+        <button id="refreshDecoratorTasks" class="btn btn-ghost btn-sm">Refresh Tasks</button>
+      </div>
+
+      <div id="decoratorTasksTab">
         <div id="decoratorVerifyBanner" class="glass item-card hidden" style="border-color:var(--gold);margin-bottom:14px;"></div>
         <div id="decoratorTasksList" class="stack-list"></div>
       </div>
@@ -212,7 +244,16 @@
     </section>
 
     <!-- ADMIN PORTAL -->
-    <section id="adminPortal" class="hidden">
+    <section id="adminPortal" class="hidden animate-in">
+      <div class="portal-welcome">
+        <div>
+          <span class="badge badge-emerald">POPP CENTRAL OPS</span>
+          <h2 style="margin:6px 0 2px;font-size:20px;">Dispatch, Payouts &amp; Catalog</h2>
+          <span style="font-size:12px;color:var(--text-muted);">Top-rated decorator ranking, UPI settlements &amp; live HTML email audit</span>
+        </div>
+        <button id="refreshAdminBtn" class="btn btn-ghost btn-sm">Refresh</button>
+      </div>
+
       <div id="adminKpis" class="kpi-grid"></div>
 
       <div id="adminDispatchTab">
@@ -221,17 +262,14 @@
             <h2>Central Dispatch Queue</h2>
             <span style="font-size:13px;color:var(--text-muted);">Verified decorators ranked highest-rated first (&#9733; Top Rated)</span>
           </div>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <select id="adminStatusFilter">
-              <option value="All">All Statuses</option>
-              <option value="Pending">Pending (Unassigned)</option>
-              <option value="Assigned">Assigned</option>
-              <option value="En Route">En Route</option>
-              <option value="In Progress">Setup In Progress</option>
-              <option value="Completed">Completed</option>
-            </select>
-            <button id="refreshAdminBtn" class="btn btn-ghost btn-sm">Refresh</button>
-          </div>
+          <select id="adminStatusFilter" style="max-width:220px;">
+            <option value="All">All Statuses</option>
+            <option value="Pending">Pending (Unassigned)</option>
+            <option value="Assigned">Assigned</option>
+            <option value="En Route">En Route</option>
+            <option value="In Progress">Setup In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
         </div>
         <div id="adminBookingsList" class="stack-list"></div>
       </div>

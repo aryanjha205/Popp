@@ -1,4 +1,4 @@
-const CACHE_NAME = "popp-pwa-v2";
+const CACHE_NAME = "popp-pwa-v3";
 const CORE_ASSETS = [
   "/",
   "/manifest.json",
@@ -39,7 +39,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Always prefer network for API calls
   if (url.pathname.startsWith("/api/")) {
     event.respondWith(
       fetch(request).catch(() =>
@@ -52,7 +51,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Navigation requests: network first with offline fallback
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
@@ -67,7 +65,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets: cache first, then network update
   event.respondWith(
     caches.match(request).then((cached) => {
       const fetchPromise = fetch(request)
