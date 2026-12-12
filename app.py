@@ -24,7 +24,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger("popp.app")
 
-STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
 app = Flask(__name__, static_folder=STATIC_DIR, static_url_path="/static")
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "popp-dev-secret-change-in-production")
@@ -246,6 +246,8 @@ def _fetch_hydrated_booking(db: DBConnection, booking_id: int, *, mask_decorator
 # ---------------------------------------------------------------------------
 
 @app.get("/")
+@app.get("/index.html")
+@app.get("/api/index")
 def serve_index() -> Any:
     return send_from_directory(STATIC_DIR, "index.html")
 

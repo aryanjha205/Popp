@@ -18,7 +18,7 @@ from database import DBConnection, utc_now_iso
 
 logger = logging.getLogger("popp.mailer")
 
-TEMPLATE_DIR = os.path.join(os.path.dirname(__file__), "templates", "emails")
+TEMPLATE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "templates", "emails")
 
 
 def normalize_whatsapp_phone(phone: str | None) -> str:
