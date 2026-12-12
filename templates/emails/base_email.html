@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ subject }}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#12131A;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#F8F9FC;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#12131A;padding:28px 14px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background-color:#1B1D29;border:1px solid rgba(255,255,255,0.14);border-radius:18px;overflow:hidden;">
+          <!-- Header -->
+          <tr>
+            <td style="padding:24px 28px;background:linear-gradient(135deg,#1C1E2C 0%,#26182A 100%);border-bottom:1px solid rgba(255,255,255,0.1);">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td>
+                    <span style="display:inline-block;padding:6px 12px;border-radius:999px;background-color:rgba(255,77,109,0.16);border:1px solid rgba(255,77,109,0.45);color:#FF4D6D;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;">POPP CELEBRATIONS</span>
+                    <h1 style="margin:12px 0 4px;font-size:24px;line-height:1.25;color:#FFFFFF;">{% block header_title %}Popp Notification{% endblock %}</h1>
+                    <p style="margin:0;font-size:14px;color:#B4B8CE;">{% block header_subtitle %}On-demand room & event styling{% endblock %}</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Content -->
+          <tr>
+            <td style="padding:26px 28px;font-size:15px;line-height:1.6;color:#E7E9F3;">
+              {% block content %}{% endblock %}
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding:18px 28px;background-color:#141620;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;color:#8E93AD;text-align:center;">
+              <p style="margin:0 0 6px;">Popp &bull; Instant Event &amp; Room Decoration</p>
+              <p style="margin:0;">Need help? Reply to this email or message us on WhatsApp.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

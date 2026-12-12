@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#12131A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Popp" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" href="/static/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="icon" href="/static/icons/icon-192.png" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/icons/apple-touch-icon.png" />
+  <title>Popp — On-Demand Event &amp; Room Decoration</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-wrap">
+      <img class="brand-mark-img" src="/static/icons/icon-192.png" alt="Popp" />
+      <div>
+        <span class="brand-title">Popp</span>
+        <span class="brand-sub">Instant Celebration Styling</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="installAppBtn" class="btn btn-gold btn-sm hidden">Install App</button>
+      <span id="currentRolePill" class="role-pill hidden"></span>
+      <button id="logoutBtn" class="btn btn-ghost btn-sm hidden">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <!-- Auth & Role Switcher Landing -->
+    <section id="authView">
+      <div class="auth-hero">
+        <div class="glass hero-card">
+          <span class="badge badge-gold">ON-DEMAND DECORATION PWA</span>
+          <h1>Transform any room in 2 hours.</h1>
+          <p>
+            Birthdays, Anniversaries, Proposals, Baby Showers, Housewarmings, Festivals, and Corporate Pop-Ups.
+            Choose a curated setup, track live decorator dispatch, and receive instant receipts via Email &amp; WhatsApp.
+          </p>
+
+          <div style="margin-bottom:10px;font-size:12px;font-weight:700;color:var(--gold);letter-spacing:0.8px;text-transform:uppercase;">
+            1-Click Demo Portals
+          </div>
+          <div class="demo-grid">
+            <button class="demo-btn" data-demo-role="client">
+              <div>
+                <strong>Client Portal — Ananya Iyer</strong>
+                <span>Browse packages, customize add-ons, track live setup &amp; invoices</span>
+              </div>
+              <span class="badge badge-coral">Enter &rarr;</span>
+            </button>
+            <button class="demo-btn" data-demo-role="decorator" data-demo-email="decorator@popp.in">
+              <div>
+                <strong>Decorator Portal — Rhea Kapoor (&#9733; 4.9 Top Rated)</strong>
+                <span>Strict isolated view: see only tasks dispatched to Rhea</span>
+              </div>
+              <span class="badge badge-gold">Enter &rarr;</span>
+            </button>
+            <button class="demo-btn" data-demo-role="decorator" data-demo-email="kabir@popp.in">
+              <div>
+                <strong>Decorator Portal — Kabir Sharma (&#9733; 4.6)</strong>
+                <span>Test strict isolation: starts empty until Admin dispatches to Kabir</span>
+              </div>
+              <span class="badge badge-muted">Enter &rarr;</span>
+            </button>
+            <button class="demo-btn" data-demo-role="admin">
+              <div>
+                <strong>Admin Central Dispatch — Aarav Mehta</strong>
+                <span>Top-rated ranking, dispatch, UPI payouts, catalog &amp; email logs</span>
+              </div>
+              <span class="badge badge-emerald">Enter &rarr;</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="glass auth-box">
+          <div class="seg-tabs">
+            <button class="seg-tab active" data-auth-tab="login">Sign In</button>
+            <button class="seg-tab" data-auth-tab="register">Create Account</button>
+          </div>
+
+          <form id="loginForm">
+            <div class="field">
+              <label for="loginEmail">Email</label>
+              <input id="loginEmail" class="input" type="email" placeholder="client@popp.in" required />
+            </div>
+            <div class="field">
+              <label for="loginPassword">Password</label>
+              <input id="loginPassword" class="input" type="password" placeholder="popp1234" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Sign In to Popp</button>
+            <p style="font-size:12px;color:var(--text-muted);margin:12px 0 0;">
+              Demo password for seeded accounts: <code>popp1234</code>
+            </p>
+          </form>
+
+          <form id="registerForm" class="hidden">
+            <div class="field">
+              <label for="regName">Full Name</label>
+              <input id="regName" class="input" type="text" placeholder="Your full name" required />
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="regEmail">Email</label>
+                <input id="regEmail" class="input" type="email" placeholder="you@example.com" required />
+              </div>
+              <div class="field">
+                <label for="regPhone">WhatsApp Phone</label>
+                <input id="regPhone" class="input" type="tel" placeholder="+919820012345" required />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="regCity">City</label>
+                <input id="regCity" class="input" type="text" value="Mumbai" required />
+              </div>
+              <div class="field">
+                <label for="regRole">Portal Role</label>
+                <select id="regRole">
+                  <option value="client">Client (Book Setups)</option>
+                  <option value="decorator">Event Decorator (Partner)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="regPassword">Password (min 6 chars)</label>
+              <input id="regPassword" class="input" type="password" minlength="6" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Create Popp Account</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLIENT PORTAL -->
+    <section id="clientPortal" class="hidden">
+      <div id="clientExploreTab">
+        <div class="section-header">
+          <div>
+            <h2>Curated Setup Packages</h2>
+            <span style="font-size:13px;color:var(--text-muted);">Transparent pricing &bull; 2-hour professional room transformation</span>
+          </div>
+        </div>
+
+        <div id="categoryChips" class="chips-row"></div>
+
+        <div class="filter-bar">
+          <input id="catalogSearch" class="input" type="search" placeholder="Search themes (e.g. Canopy, Balloon, Marigold, Neon)..." />
+          <select id="tierFilter" style="min-width:150px;">
+            <option value="All">All Tiers</option>
+            <option value="Express">Express</option>
+            <option value="Classic">Classic</option>
+            <option value="Luxe">Luxe</option>
+          </select>
+        </div>
+
+        <div id="catalogGrid" class="cards-grid"></div>
+      </div>
+
+      <div id="clientBookingsTab" class="hidden">
+        <div class="section-header">
+          <div>
+            <h2>My Bookings &amp; Live Tracking</h2>
+            <span style="font-size:13px;color:var(--text-muted);">Real-time status timeline, HTML invoices, and WhatsApp summaries</span>
+          </div>
+          <button id="refreshClientBookings" class="btn btn-ghost btn-sm">Refresh</button>
+        </div>
+        <div id="clientBookingsList" class="stack-list"></div>
+      </div>
+
+      <div id="clientAccountTab" class="hidden">
+        <div class="glass item-card" style="max-width:520px;">
+          <h2 style="margin-top:0;">Client Profile</h2>
+          <div id="clientProfileDetails"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EVENT DECORATOR PORTAL -->
+    <section id="decoratorPortal" class="hidden">
+      <div id="decoratorTasksTab">
+        <div class="section-header">
+          <div>
+            <h2>Dispatched Tasks</h2>
+            <span style="font-size:13px;color:var(--text-muted);">Strict isolation: only bookings explicitly dispatched to you appear here.</span>
+          </div>
+          <button id="refreshDecoratorTasks" class="btn btn-ghost btn-sm">Refresh</button>
+        </div>
+        <div id="decoratorVerifyBanner" class="glass item-card hidden" style="border-color:var(--gold);margin-bottom:14px;"></div>
+        <div id="decoratorTasksList" class="stack-list"></div>
+      </div>
+
+      <div id="decoratorPayoutsTab" class="hidden">
+        <div class="section-header">
+          <h2>Earnings &amp; Payouts Ledger</h2>
+        </div>
+        <div id="decoratorPayoutKpis" class="kpi-grid"></div>
+        <div id="decoratorPayoutList" class="stack-list"></div>
+      </div>
+
+      <div id="decoratorProfileTab" class="hidden">
+        <div class="glass item-card" style="max-width:520px;">
+          <h2 style="margin-top:0;">Partner Profile</h2>
+          <div id="decoratorProfileDetails"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN PORTAL -->
+    <section id="adminPortal" class="hidden">
+      <div id="adminKpis" class="kpi-grid"></div>
+
+      <div id="adminDispatchTab">
+        <div class="section-header">
+          <div>
+            <h2>Central Dispatch Queue</h2>
+            <span style="font-size:13px;color:var(--text-muted);">Verified decorators ranked highest-rated first (&#9733; Top Rated)</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <select id="adminStatusFilter">
+              <option value="All">All Statuses</option>
+              <option value="Pending">Pending (Unassigned)</option>
+              <option value="Assigned">Assigned</option>
+              <option value="En Route">En Route</option>
+              <option value="In Progress">Setup In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+            <button id="refreshAdminBtn" class="btn btn-ghost btn-sm">Refresh</button>
+          </div>
+        </div>
+        <div id="adminBookingsList" class="stack-list"></div>
+      </div>
+
+      <div id="adminPayoutsTab" class="hidden">
+        <div class="section-header">
+          <div>
+            <h2>Completed Job Payouts</h2>
+            <span style="font-size:13px;color:var(--text-muted);">Enter UPI/Bank Transaction Ref ID to mark Paid &amp; send receipt email</span>
+          </div>
+        </div>
+        <div id="adminPayoutsList" class="stack-list"></div>
+      </div>
+
+      <div id="adminCatalogTab" class="hidden">
+        <div class="grid-2" style="margin-bottom:18px;">
+          <form id="adminAddPackageForm" class="glass item-card">
+            <h3 style="margin-top:0;">Add Decoration Package</h3>
+            <div class="field"><label>Title</label><input id="newPkgTitle" class="input" required /></div>
+            <div class="grid-2">
+              <div class="field">
+                <label>Category</label>
+                <select id="newPkgCategory">
+                  <option>Birthday</option><option>Anniversary</option><option>Proposal</option>
+                  <option>Baby Shower</option><option>Housewarming</option><option>Festive</option><option>Corporate</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Budget Tier</label>
+                <select id="newPkgTier"><option>Express</option><option>Classic</option><option>Luxe</option></select>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label>Price (INR)</label><input id="newPkgPrice" class="input" type="number" min="500" required /></div>
+              <div class="field"><label>Setup Mins</label><input id="newPkgMins" class="input" type="number" value="90" required /></div>
+            </div>
+            <div class="field"><label>Image URL</label><input id="newPkgImg" class="input" placeholder="https://..." /></div>
+            <div class="field"><label>Description</label><textarea id="newPkgDesc" class="input" rows="2" required></textarea></div>
+            <button type="submit" class="btn btn-primary btn-sm">Create Package</button>
+          </form>
+
+          <form id="adminAddAddonForm" class="glass item-card">
+            <h3 style="margin-top:0;">Add Optional Add-On</h3>
+            <div class="field"><label>Add-On Name</label><input id="newAddonName" class="input" required /></div>
+            <div class="field"><label>Price (INR)</label><input id="newAddonPrice" class="input" type="number" min="100" required /></div>
+            <div class="field"><label>Description</label><textarea id="newAddonDesc" class="input" rows="3" required></textarea></div>
+            <button type="submit" class="btn btn-gold btn-sm">Create Add-On</button>
+          </form>
+        </div>
+
+        <div class="glass item-card" style="margin-bottom:18px;">
+          <h3 style="margin-top:0;">Decorator Accounts (Verify / Suspend)</h3>
+          <div id="adminDecoratorsTable" class="table-wrap"></div>
+        </div>
+
+        <div class="glass item-card" style="margin-bottom:18px;">
+          <h3 style="margin-top:0;">Manage Packages</h3>
+          <div id="adminPackagesTable" class="table-wrap"></div>
+        </div>
+
+        <div class="glass item-card">
+          <h3 style="margin-top:0;">Manage Add-Ons</h3>
+          <div id="adminAddonsTable" class="table-wrap"></div>
+        </div>
+      </div>
+
+      <div id="adminLogsTab" class="hidden">
+        <div class="section-header">
+          <div>
+            <h2>Email &amp; Notification Logs</h2>
+            <span style="font-size:13px;color:var(--text-muted);">Every automated HTML email recorded for instant verification &amp; debugging</span>
+          </div>
+          <button id="refreshLogsBtn" class="btn btn-ghost btn-sm">Refresh Logs</button>
+        </div>
+        <div id="adminLogsList" class="glass item-card table-wrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Role-Specific Bottom Navigation -->
+  <nav id="bottomNav" class="bottom-nav hidden"></nav>
+
+  <!-- Customize & Book Modal -->
+  <div id="bookingModal" class="modal-backdrop hidden">
+    <div class="glass modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalPkgTitle" style="margin:0;">Customize &amp; Book</h3>
+          <span id="modalPkgMeta" style="font-size:12px;color:var(--gold);"></span>
+        </div>
+        <button id="closeBookingModal" class="btn btn-ghost btn-sm">&times;</button>
+      </div>
+      <form id="createBookingForm">
+        <div style="margin-bottom:14px;">
+          <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">Optional Add-Ons</div>
+          <div id="modalAddonsList"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="bookDate">Event Date</label>
+            <input id="bookDate" class="input" type="date" required />
+          </div>
+          <div class="field">
+            <label for="bookSlot">2-Hour Setup Slot</label>
+            <select id="bookSlot" required>
+              <option value="09:00 AM - 11:00 AM">09:00 AM - 11:00 AM</option>
+              <option value="11:00 AM - 01:00 PM">11:00 AM - 01:00 PM</option>
+              <option value="03:00 PM - 05:00 PM">03:00 PM - 05:00 PM</option>
+              <option value="05:00 PM - 07:00 PM" selected>05:00 PM - 07:00 PM</option>
+              <option value="07:00 PM - 09:00 PM">07:00 PM - 09:00 PM</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="bookCity">City</label>
+            <select id="bookCity" required>
+              <option value="Mumbai">Mumbai</option>
+              <option value="Bengaluru">Bengaluru</option>
+              <option value="Delhi NCR">Delhi NCR</option>
+              <option value="Pune">Pune</option>
+              <option value="Hyderabad">Hyderabad</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bookPhone">WhatsApp Phone</label>
+            <input id="bookPhone" class="input" type="tel" required />
+          </div>
+        </div>
+        <div class="field">
+          <label for="bookEmail">Confirmation Email</label>
+          <input id="bookEmail" class="input" type="email" required />
+        </div>
+        <div class="field">
+          <label for="bookAddress">Street Address / Apartment / Landmark</label>
+          <textarea id="bookAddress" class="input" rows="2" placeholder="Flat 502, Skyview Residency, Bandra West" required></textarea>
+        </div>
+
+        <div id="modalPriceBreakdown" class="price-summary"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Confirm Booking &amp; Send Receipt</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Email HTML Preview Modal -->
+  <div id="emailPreviewModal" class="modal-backdrop hidden">
+    <div class="glass modal-card" style="max-width:700px;">
+      <div class="modal-head">
+        <h3 id="emailPreviewSubject" style="margin:0;font-size:16px;">Email Preview</h3>
+        <button id="closeEmailPreview" class="btn btn-ghost btn-sm">&times;</button>
+      </div>
+      <iframe id="emailPreviewFrame" style="width:100%;height:460px;border:1px solid var(--glass-border);border-radius:12px;background:#12131A;"></iframe>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

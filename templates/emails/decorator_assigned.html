@@ -1,0 +1,21 @@
+{% extends "base_email.html" %}
+{% block header_title %}Your Decorator is Assigned! ✨{% endblock %}
+{% block header_subtitle %}Booking #POPP-{{ booking.id }} &bull; {{ booking.event_date }}{% endblock %}
+{% block content %}
+  <p style="margin-top:0;">Hi <strong>{{ client.name }}</strong>,</p>
+  <p>Great news! Our operations team has assigned a verified Popp decorator for your <strong>{{ booking.package_title }}</strong> setup.</p>
+
+  <div style="background:linear-gradient(135deg,rgba(255,183,3,0.14),rgba(255,77,109,0.12));border:1px solid rgba(255,183,3,0.45);border-radius:14px;padding:18px;margin:18px 0;">
+    <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#FFB703;font-weight:700;">Assigned Specialist</div>
+    <div style="font-size:20px;font-weight:700;color:#FFFFFF;margin-top:6px;">{{ decorator.name }}</div>
+    <div style="font-size:14px;color:#FFD166;margin-top:4px;">&#9733; {{ "%.1f"|format(decorator.avg_rating) }} Rating &bull; {{ decorator.completed_jobs_count }} Completed Setups</div>
+    <div style="font-size:14px;color:#E7E9F3;margin-top:10px;">
+      <strong>Arrival Window:</strong> {{ booking.event_date }}, {{ booking.time_slot }}<br />
+      <strong>Location:</strong> {{ booking.address }}, {{ booking.city }}
+    </div>
+  </div>
+
+  <p style="text-align:center;margin:24px 0;">
+    <a href="{{ app_base_url }}/#booking-{{ booking.id }}" style="display:inline-block;padding:12px 24px;background-color:#FF4D6D;color:#FFFFFF;text-decoration:none;font-weight:700;border-radius:10px;">View Booking &amp; Live Status</a>
+  </p>
+{% endblock %}

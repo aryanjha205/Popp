@@ -1,0 +1,18 @@
+{% extends "base_email.html" %}
+{% block header_title %}Payout Receipt &amp; Thank You! 💸{% endblock %}
+{% block header_subtitle %}Booking #POPP-{{ booking.id }} &bull; Ref: {{ booking.payout_ref }}{% endblock %}
+{% block content %}
+  <p style="margin-top:0;">Hi <strong>{{ decorator.name }}</strong>,</p>
+  <p>Thank you for delivering a memorable celebration with <strong>Popp</strong>! Your payout for Booking <strong>#POPP-{{ booking.id }}</strong> has been processed.</p>
+
+  <div style="background:linear-gradient(135deg,rgba(255,183,3,0.14),rgba(255,77,109,0.1));border:1px solid rgba(255,183,3,0.45);border-radius:14px;padding:18px;margin:18px 0;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="5" style="font-size:14px;">
+      <tr><td style="color:#C7CADB;">Booking ID</td><td align="right" style="color:#FFFFFF;font-weight:600;">#POPP-{{ booking.id }} ({{ booking.package_title }})</td></tr>
+      <tr><td style="color:#C7CADB;">Payout Amount</td><td align="right" style="color:#FFB703;font-weight:700;font-size:18px;">&#8377;{{ "%.2f"|format(booking.decorator_payout_inr) }}</td></tr>
+      <tr><td style="color:#C7CADB;">Transaction Ref ID</td><td align="right" style="color:#FFFFFF;font-family:monospace;">{{ booking.payout_ref }}</td></tr>
+      <tr><td style="color:#C7CADB;">Paid At (UTC)</td><td align="right" style="color:#FFFFFF;">{{ booking.paid_at }}</td></tr>
+    </table>
+  </div>
+
+  <p style="margin-bottom:0;">Keep up the amazing work — high ratings unlock priority luxury dispatches on Popp!</p>
+{% endblock %}

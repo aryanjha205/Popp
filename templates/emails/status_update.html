@@ -1,0 +1,32 @@
+{% extends "base_email.html" %}
+{% block header_title %}{{ headline }}{% endblock %}
+{% block header_subtitle %}Live Update &bull; Booking #POPP-{{ booking.id }}{% endblock %}
+{% block content %}
+  <p style="margin-top:0;">Hi <strong>{{ client.name }}</strong>,</p>
+  <p>{{ message }}</p>
+
+  <div style="background-color:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:16px 18px;margin:18px 0;">
+    <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#FFB703;font-weight:700;">Current Status</div>
+    <div style="font-size:20px;font-weight:700;color:#FF4D6D;margin-top:4px;">{{ display_status }}</div>
+    <div style="font-size:13px;color:#C7CADB;margin-top:6px;">Decorator: {{ decorator.name }} (&#9733; {{ "%.1f"|format(decorator.avg_rating) }}) &bull; {{ booking.event_date }} {{ booking.time_slot }}</div>
+  </div>
+
+  {% if booking.status == 'Completed' %}
+  <div style="background-color:rgba(255,183,3,0.1);border:1px solid rgba(255,183,3,0.35);border-radius:14px;padding:18px;margin:18px 0;">
+    <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#FFB703;font-weight:700;margin-bottom:8px;">Final Paid Invoice Summary</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="4" style="font-size:14px;">
+      <tr><td style="color:#D2D5E5;">Package: {{ booking.package_title }}</td><td align="right">&#8377;{{ "%.2f"|format(booking.package_price_inr) }}</td></tr>
+      {% for addon in booking.addons %}
+      <tr><td style="color:#D2D5E5;">Add-on: {{ addon.name }}</td><td align="right">&#8377;{{ "%.2f"|format(addon.price_inr) }}</td></tr>
+      {% endfor %}
+      <tr><td style="color:#9CA1BA;">GST (18%)</td><td align="right">&#8377;{{ "%.2f"|format(booking.tax_inr) }}</td></tr>
+      <tr><td style="color:#FFB703;font-weight:700;padding-top:6px;">Total Paid</td><td align="right" style="color:#FFB703;font-weight:700;padding-top:6px;">&#8377;{{ "%.2f"|format(booking.total_price_inr) }}</td></tr>
+    </table>
+  </div>
+
+  <p>Thank you for choosing <strong>Popp</strong>! Please take 10 seconds to rate <strong>{{ decorator.name }}</strong> (1–5 stars) in your <em>My Bookings</em> tab.</p>
+  <p style="text-align:center;margin:20px 0;">
+    <a href="{{ app_base_url }}/#booking-{{ booking.id }}" style="display:inline-block;padding:12px 24px;background-color:#FFB703;color:#12131A;text-decoration:none;font-weight:700;border-radius:10px;">Rate Your Decorator &#9733;</a>
+  </p>
+  {% endif %}
+{% endblock %}

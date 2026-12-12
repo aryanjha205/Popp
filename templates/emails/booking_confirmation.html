@@ -1,0 +1,32 @@
+{% extends "base_email.html" %}
+{% block header_title %}Booking Confirmed! 🎉{% endblock %}
+{% block header_subtitle %}Thank you for celebrating with Popp &bull; Booking #{{ booking.id }}{% endblock %}
+{% block content %}
+  <p style="margin-top:0;">Hi <strong>{{ client.name }}</strong>,</p>
+  <p>Thank you for booking with <strong>Popp</strong>! Your celebration request is confirmed and our dispatch desk is matching you with a top-rated verified decorator in <strong>{{ booking.city }}</strong>.</p>
+
+  <div style="background-color:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:18px;margin:18px 0;">
+    <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#FFB703;font-weight:700;margin-bottom:10px;">Event Summary</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="4" style="font-size:14px;">
+      <tr><td style="color:#9CA1BA;">Booking ID</td><td align="right" style="color:#FFFFFF;font-weight:600;">#POPP-{{ booking.id }}</td></tr>
+      <tr><td style="color:#9CA1BA;">Package</td><td align="right" style="color:#FFFFFF;font-weight:600;">{{ booking.package_title }} ({{ booking.category }})</td></tr>
+      <tr><td style="color:#9CA1BA;">Date &amp; Slot</td><td align="right" style="color:#FFFFFF;">{{ booking.event_date }} &bull; {{ booking.time_slot }}</td></tr>
+      <tr><td style="color:#9CA1BA;">Venue</td><td align="right" style="color:#FFFFFF;">{{ booking.address }}, {{ booking.city }}</td></tr>
+    </table>
+  </div>
+
+  <div style="background-color:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:18px;margin:18px 0;">
+    <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#FF4D6D;font-weight:700;margin-bottom:10px;">Itemized Receipt</div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="4" style="font-size:14px;">
+      <tr><td style="color:#D2D5E5;">{{ booking.package_title }}</td><td align="right" style="color:#FFFFFF;">&#8377;{{ "%.2f"|format(booking.package_price_inr) }}</td></tr>
+      {% for addon in booking.addons %}
+      <tr><td style="color:#D2D5E5;">+ {{ addon.name }}</td><td align="right" style="color:#FFFFFF;">&#8377;{{ "%.2f"|format(addon.price_inr) }}</td></tr>
+      {% endfor %}
+      <tr><td style="color:#9CA1BA;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);">Subtotal</td><td align="right" style="color:#FFFFFF;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);">&#8377;{{ "%.2f"|format(booking.subtotal_inr) }}</td></tr>
+      <tr><td style="color:#9CA1BA;">GST (18%)</td><td align="right" style="color:#FFFFFF;">&#8377;{{ "%.2f"|format(booking.tax_inr) }}</td></tr>
+      <tr><td style="color:#FFB703;font-weight:700;font-size:16px;padding-top:8px;">Total Payable</td><td align="right" style="color:#FFB703;font-weight:700;font-size:16px;padding-top:8px;">&#8377;{{ "%.2f"|format(booking.total_price_inr) }}</td></tr>
+    </table>
+  </div>
+
+  <p style="margin-bottom:0;">We will notify you by email and WhatsApp as soon as your decorator is assigned.</p>
+{% endblock %}

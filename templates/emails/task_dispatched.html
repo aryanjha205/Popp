@@ -1,0 +1,30 @@
+{% extends "base_email.html" %}
+{% block header_title %}New Task Dispatched! 🎨{% endblock %}
+{% block header_subtitle %}Booking #POPP-{{ booking.id }} &bull; Guaranteed Payout &#8377;{{ "%.2f"|format(booking.decorator_payout_inr) }}{% endblock %}
+{% block content %}
+  <p style="margin-top:0;">Hi <strong>{{ decorator.name }}</strong>,</p>
+  <p>A new decoration setup has been dispatched to you. Please review the checklist and arrive on time for the 2-hour setup slot.</p>
+
+  <div style="background-color:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:18px;margin:18px 0;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="4" style="font-size:14px;">
+      <tr><td style="color:#9CA1BA;">Booking ID</td><td align="right" style="color:#FFFFFF;font-weight:600;">#POPP-{{ booking.id }}</td></tr>
+      <tr><td style="color:#9CA1BA;">Package</td><td align="right" style="color:#FFFFFF;font-weight:600;">{{ booking.package_title }} ({{ booking.category }})</td></tr>
+      <tr><td style="color:#9CA1BA;">Client</td><td align="right" style="color:#FFFFFF;">{{ client.name }} ({{ booking.contact_phone or client.phone }})</td></tr>
+      <tr><td style="color:#9CA1BA;">Schedule</td><td align="right" style="color:#FFFFFF;">{{ booking.event_date }} &bull; {{ booking.time_slot }}</td></tr>
+      <tr><td style="color:#9CA1BA;">Address</td><td align="right" style="color:#FFFFFF;">{{ booking.address }}, {{ booking.city }}</td></tr>
+      <tr><td style="color:#FFB703;font-weight:700;padding-top:8px;">Guaranteed Payout</td><td align="right" style="color:#FFB703;font-weight:700;padding-top:8px;">&#8377;{{ "%.2f"|format(booking.decorator_payout_inr) }}</td></tr>
+    </table>
+  </div>
+
+  <div style="background-color:rgba(255,77,109,0.08);border:1px solid rgba(255,77,109,0.3);border-radius:12px;padding:14px 18px;">
+    <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#FF4D6D;font-weight:700;margin-bottom:6px;">Setup Checklist</div>
+    <p style="margin:0 0 8px;font-size:14px;"><strong>Core Kit:</strong> {{ booking.package_description }}</p>
+    {% if booking.addons %}
+    <p style="margin:0;font-size:14px;"><strong>Add-Ons:</strong>
+      {% for addon in booking.addons %}{{ addon.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+    </p>
+    {% else %}
+    <p style="margin:0;font-size:14px;"><strong>Add-Ons:</strong> None</p>
+    {% endif %}
+  </div>
+{% endblock %}

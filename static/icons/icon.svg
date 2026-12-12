@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#25283A"/>
+      <stop offset="100%" stop-color="#12131A"/>
+    </radialGradient>
+    <linearGradient id="coralGold" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF4D6D"/>
+      <stop offset="100%" stop-color="#FFB703"/>
+    </linearGradient>
+    <linearGradient id="goldGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFD166"/>
+      <stop offset="100%" stop-color="#FFB703"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bgGrad)"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/>
+  <!-- Stylized Celebration Balloon P Mark -->
+  <path d="M168 382 V146 C168 124 184 110 208 110 H286 C348 110 388 150 388 208 C388 266 348 306 286 306 H226 V382 C226 398 213 410 197 410 C181 410 168 398 168 382 Z M226 164 V252 H282 C312 252 330 234 330 208 C330 182 312 164 282 164 H226 Z" fill="url(#coralGold)"/>
+  <!-- Sparkles & Confetti Pop -->
+  <path d="M388 92 L398 118 L424 128 L398 138 L388 164 L378 138 L352 128 L378 118 Z" fill="url(#goldGlow)"/>
+  <circle cx="132" cy="148" r="12" fill="#FFB703"/>
+  <circle cx="394" cy="348" r="15" fill="#FF4D6D"/>
+  <rect x="332" y="370" width="22" height="22" rx="6" transform="rotate(24 343 381)" fill="#FFB703"/>
+</svg>
